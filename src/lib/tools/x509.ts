@@ -129,7 +129,7 @@ export function toHex(bytes: Uint8Array, separator = ':'): string {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0').toUpperCase()).join(separator);
 }
 
-function decodeOid(content: Uint8Array): string {
+export function decodeOid(content: Uint8Array): string {
   if (content.length === 0) throw new Asn1Error('An object identifier is empty.');
   const arcs: number[] = [];
   let value = 0;
@@ -152,7 +152,7 @@ function decodeOid(content: Uint8Array): string {
   return arcs.join('.');
 }
 
-function decodeString(node: Asn1Node): string {
+export function decodeString(node: Asn1Node): string {
   const { tag, content } = node;
   if (tag === T.BMP) return new TextDecoder('utf-16be').decode(content);
   if (tag === T.T61) return new TextDecoder('latin1').decode(content);
@@ -162,14 +162,14 @@ function decodeString(node: Asn1Node): string {
   return toHex(content, '');
 }
 
-function bigIntegerHex(content: Uint8Array): string {
+export function bigIntegerHex(content: Uint8Array): string {
   let start = 0;
   // Drop the sign-padding byte DER adds when the top bit would otherwise read as negative.
   while (start < content.length - 1 && content[start] === 0) start += 1;
   return toHex(content.subarray(start));
 }
 
-function bitLength(content: Uint8Array): number {
+export function bitLength(content: Uint8Array): number {
   let start = 0;
   while (start < content.length && content[start] === 0) start += 1;
   if (start === content.length) return 0;
@@ -227,7 +227,7 @@ function formatIp(bytes: Uint8Array): string {
 
 // --- Reference data -----------------------------------------------------------------
 
-const OID_NAMES: Record<string, string> = {
+export const OID_NAMES: Record<string, string> = {
   // Signature algorithms
   '1.2.840.113549.1.1.4': 'md5WithRSAEncryption',
   '1.2.840.113549.1.1.5': 'sha1WithRSAEncryption',
@@ -286,7 +286,7 @@ const OID_NAMES: Record<string, string> = {
   '2.5.29.32.0': 'Any Policy',
 };
 
-const DN_LABELS: Record<string, string> = {
+export const DN_LABELS: Record<string, string> = {
   '2.5.4.3': 'CN',
   '2.5.4.4': 'SN',
   '2.5.4.5': 'serialNumber',
@@ -792,7 +792,7 @@ export interface DecodedItem {
   certificate: DecodedCertificate;
 }
 
-function base64ToBytes(text: string): Uint8Array | null {
+export function base64ToBytes(text: string): Uint8Array | null {
   const cleaned = text.replace(/\s+/g, '');
   if (cleaned === '' || !/^[A-Za-z0-9+/_-]+={0,2}$/.test(cleaned)) return null;
   try {

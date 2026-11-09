@@ -1,0 +1,73 @@
+---
+title: CSV & Excel Viewer
+headline: CSV & Excel Viewer — Open Spreadsheets Online
+description: Open a CSV, TSV or Excel (.xlsx) file as a searchable, sortable table and export it as CSV or JSON. Runs in your browser, nothing is uploaded.
+summary: Open a CSV, TSV or Excel (.xlsx) file as a searchable, sortable table and export it as CSV or JSON.
+category: Data
+order: 73
+updated: 2026-11-08
+whatIsIt: >-
+  A CSV file is plain text, which makes it easy to produce and awkward to read: a long export
+  opened in a text editor is a wall of commas. This viewer turns a CSV, TSV or Excel (.xlsx)
+  file into a proper table. You can drop a file or paste text, search every cell, sort any
+  column (numbers sort as numbers, not as text), switch between the sheets of a workbook,
+  and page through large files. It detects the delimiter automatically, understands quoted
+  fields that contain commas and line breaks, and handles the byte-order mark and legacy
+  encodings that trip up many tools. When you have what you need, copy or download the
+  current view as CSV or as JSON. The file is read entirely in your browser and is never
+  uploaded.
+useCases:
+  - Checking what is actually inside a CSV export before importing it somewhere, without opening a spreadsheet application.
+  - Looking at an .xlsx file on a machine that has no Excel, or one you would rather not open and risk running macros or external links.
+  - Finding rows in a large export by searching, and sorting by a column to spot the highest, lowest or oddest values.
+  - Converting a worksheet to CSV, or a CSV to JSON, to feed a script or an API.
+  - Debugging a CSV that will not import by seeing exactly how the delimiter, quotes and header row were interpreted.
+howTo:
+  - Drop a CSV, TSV or .xlsx file onto the page, or paste CSV text into the box. Click "Load example" for a working sample.
+  - Leave the delimiter on auto-detect, or choose it yourself if a file is split in an unusual way. Untick "First row is a header" if your file has none.
+  - Search to filter rows, and click a column heading to sort. Click it again to reverse the order, and a third time to restore the original order.
+  - For a workbook with several sheets, pick the sheet at the top. Use the page controls for long files.
+  - Copy or download what you see as CSV or JSON. A search or sort is applied to the export too.
+example:
+  label: A small user list in CSV, including a quoted value that contains a comma.
+  input: |-
+    id,name,city,signup_date,plan
+    1,Alice Johnson,Berlin,2026-01-12,pro
+    2,Bob Smith,"Austin, TX",2026-02-03,free
+    3,Carol Diaz,Madrid,2026-02-19,pro
+    4,Dev Patel,Mumbai,2026-03-01,team
+  output: 'A table of 4 rows and 5 columns. "Austin, TX" stays in one cell, and clicking the id or signup_date heading sorts the rows.'
+  note: The quotes around "Austin, TX" are what keep the comma from splitting it into two columns, and they are removed from the displayed value.
+faq:
+  - q: Is my file uploaded anywhere?
+    a: No. The file is read and parsed in your browser tab, and nothing leaves your device. The spreadsheet reader loads only when you open an .xlsx file.
+  - q: Which file types can it open?
+    a: CSV, TSV and other delimited text files, and Excel .xlsx and .xlsm workbooks. The older binary .xls format and password-protected workbooks cannot be opened here. In Excel, use Save As and choose .xlsx or CSV, then open that file.
+  - q: Why do accented characters look wrong?
+    a: Many older exports are saved in Windows-1252, not UTF-8. The viewer tries UTF-8 first and falls back to Windows-1252 automatically, and tells you when it did. If characters still look wrong, the file may use another encoding, and re-saving it as UTF-8 from the program that created it is the reliable fix.
+  - q: How does it decide which delimiter to use?
+    a: It looks at the first lines and picks the separator that appears the same number of times on the most lines, out of comma, semicolon, tab and pipe. Spreadsheets in some locales write semicolons because the comma is their decimal mark. If the guess is wrong, choose the delimiter yourself from the menu.
+  - q: What does an Excel cell look like here?
+    a: Everything is shown as text. Numbers appear as stored, dates appear as ISO dates, and true or false values appear as TRUE or FALSE. Formulas show the value Excel last calculated, not the formula, and formatting such as currency symbols, colours and column widths is not carried over.
+  - q: Why is there a size limit?
+    a: Text files up to 10 million characters and workbooks up to 25 MB are accepted. Parsing happens on the page itself, so a larger file could freeze the tab. Only the rows on the current page are drawn, which keeps big files responsive, but the whole file still has to be held in memory.
+  - q: Do the sort and search change the export?
+    a: Yes. The CSV and JSON you copy or download are the rows you currently see, in the order you see them, with the header row first. Clear the search and the sort to export everything. JSON values are always strings, exactly as displayed.
+related:
+  - data-format-converter
+  - json-formatter
+  - json-to-types
+  - toon-converter
+---
+
+## Why a viewer beats opening the file in a spreadsheet
+
+Spreadsheet programs quietly change what you open. They drop leading zeros, turn long numbers
+into scientific notation, reinterpret anything that looks like a date, and may run formulas or
+refresh external links. This viewer shows the cells as text exactly as the file stores them, so
+what you see is what the data contains. That makes it a safer first look at a file you did not
+create, and a more faithful way to check an export before it goes into another system.
+
+Spreadsheet reading uses the open-source [`read-excel-file`](https://gitlab.com/catamphetamine/read-excel-file)
+library. CSV parsing is built in and follows RFC 4180, including quoted fields with embedded
+commas, doubled quotes and line breaks.

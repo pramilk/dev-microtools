@@ -1,0 +1,66 @@
+---
+title: Code to Image Generator
+headline: Code Snippet to Image — Make Shareable Code Screenshots
+description: Turn a code snippet into a clean image with syntax colours, a window bar and a gradient background. Download PNG or SVG. Runs in your browser, nothing uploaded.
+summary: Turn a code snippet into a shareable PNG or SVG with syntax colours, themes and a window frame.
+category: Generate
+order: 72
+updated: 2026-11-08
+whatIsIt: >-
+  A screenshot of code is the easiest way to put a snippet in a slide, a blog post, a social
+  post or a README, but a raw screenshot of an editor carries your tabs, sidebar and
+  notification badges. This tool renders just the code: paste a snippet, choose a language
+  and a colour theme, and it draws a tidy window with syntax colouring, optional line numbers
+  and a gradient or transparent backdrop. You can download the result as a PNG at one, two
+  or three times the size for sharp text on high-resolution screens, as a scalable SVG, or
+  copy it straight to the clipboard. The image is drawn in your browser, so the code you
+  paste is never uploaded.
+useCases:
+  - Adding a clean code picture to a slide deck, blog post or documentation page where a text block would not keep its formatting.
+  - Sharing a snippet on social media or in a chat where code blocks render poorly.
+  - Producing a consistent set of code images for a tutorial, with the same theme, padding and font size every time.
+  - Exporting an SVG so the snippet stays sharp when scaled in a design tool or on a print layout.
+howTo:
+  - Paste your code, or click "Load example" to see a working sample.
+  - Pick the language so the colouring matches, then choose a theme and a background.
+  - Optionally add a file name for the window bar, turn on line numbers, and adjust padding and font size.
+  - Download the PNG or SVG, or use "Copy image" to paste it directly into a document or chat.
+example:
+  label: A short JavaScript function in the Night theme on a violet gradient.
+  input: |-
+    async function fetchUser(id) {
+      const res = await fetch(`/api/users/${id}`);
+      if (!res.ok) throw new Error('Request failed');
+      return res.json(); // parsed body
+    }
+  output: 'A 5-line image in a dark window with a file-name bar, keywords, strings and the comment each in their own colour, ready to download as PNG or SVG.'
+  note: Choosing the right language matters because the colouring follows it. Plain text turns colouring off entirely.
+faq:
+  - q: Is my code uploaded anywhere?
+    a: No. The image is built from your text in your browser and exported with your browser's own canvas. Nothing you paste leaves the page.
+  - q: How accurate is the syntax colouring?
+    a: It is deliberately simple. It recognises comments, strings, numbers, common keywords, function calls and, for HTML, tags, which is enough for a screenshot to look right. It is not a full parser, so unusual syntax such as regular-expression literals or macros may be coloured imperfectly. Choose Plain text to turn colouring off.
+  - q: Which languages are supported?
+    a: JavaScript, TypeScript, Python, JSON, shell, HTML, CSS, SQL, Go, Rust, Java and C or C++, plus plain text. Other languages still work as plain text, and C-style languages such as C# or Kotlin look reasonable when you pick Java.
+  - q: Why is the text slightly different from my editor?
+    a: The image uses a monospace font from your own system (SF Mono, Menlo, Consolas or similar), so it looks different on each device. The PNG is rendered by your browser, so what you see in the preview is what you download. The SVG uses fonts from the device that opens it.
+  - q: Which should I download, PNG or SVG?
+    a: PNG works everywhere and is the right choice for social media, chat and slides. SVG scales without losing sharpness and is better for print or design tools, but the text then uses whichever monospace font the viewer has.
+  - q: Why is there a limit on the size of the snippet?
+    a: The limits are 300 lines, 200 characters wide and 20,000 characters in total. A larger image would be unreadable once it is scaled down to fit anywhere, and a very large canvas can fail to export in some browsers. Trim the snippet to the part you want to show.
+  - q: Can I make the background transparent?
+    a: Yes, choose Transparent. The PNG then keeps an alpha channel, so it sits cleanly on any page or slide. With a transparent background the drop shadow is still drawn around the window.
+related:
+  - markdown-previewer
+  - qr-code-generator
+  - mermaid-diagram-generator
+  - svg-optimizer
+---
+
+## Why render the image instead of taking a screenshot
+
+A screenshot captures whatever is on your screen, including editor chrome, and its size depends
+on your display. Rendering from text gives you a repeatable result: the same snippet, theme and
+padding produce the same image every time, at any resolution, with nothing private in the
+margins. The image is built as SVG first and rasterised to PNG by the browser, which is why the
+SVG download is exact and the PNG stays sharp at two or three times the size.

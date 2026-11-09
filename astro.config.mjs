@@ -91,6 +91,64 @@ const pdfjsAssets = {
   },
 };
 
+/**
+ * Tesseract.js (Image to Text) fetches three things at runtime, and by default every one of
+ * them from a public CDN: its worker script, the WebAssembly OCR core, and the language data.
+ * That would send a request to a third party on every use, which this site's privacy promise
+ * rules out — so all three are served same-origin from `/vendor/tesseract-<version>/`, copied
+ * out of the installed packages at build time (and streamed from node_modules in dev), and the
+ * island (src/islands/shared/ocrEngine.ts) points the library at them explicitly. The path is
+ * handed to the island as `__TESSERACT_ASSET_BASE__`, so the two cannot drift. Only the LSTM
+ * cores are copied (the island runs the LSTM engine only), one per CPU feature level; the
+ * browser downloads just the one its CPU supports. English is the only language shipped.
+ */
+const tesseractRoot = fileURLToPath(new URL('./node_modules/tesseract.js/', import.meta.url));
+const tesseractCoreRoot = fileURLToPath(new URL('./node_modules/tesseract.js-core/', import.meta.url));
+const tesseractDataRoot = fileURLToPath(new URL('./node_modules/@tesseract.js-data/eng/', import.meta.url));
+const tesseractVersion = JSON.parse(readFileSync(path.join(tesseractRoot, 'package.json'), 'utf-8')).version;
+const TESSERACT_ASSET_BASE = `/vendor/tesseract-${tesseractVersion}/`;
+/** Published path (under the base) -> file inside node_modules. An allowlist, so nothing else is ever served. */
+const TESSERACT_ASSETS = {
+  'worker.min.js': path.join(tesseractRoot, 'dist', 'worker.min.js'),
+  'core/tesseract-core-lstm.wasm.js': path.join(tesseractCoreRoot, 'tesseract-core-lstm.wasm.js'),
+  'core/tesseract-core-simd-lstm.wasm.js': path.join(tesseractCoreRoot, 'tesseract-core-simd-lstm.wasm.js'),
+  'core/tesseract-core-relaxedsimd-lstm.wasm.js': path.join(tesseractCoreRoot, 'tesseract-core-relaxedsimd-lstm.wasm.js'),
+  'lang/eng.traineddata.gz': path.join(tesseractDataRoot, '4.0.0_best_int', 'eng.traineddata.gz'),
+};
+
+/** @type {import('astro').AstroIntegration} */
+const tesseractAssets = {
+  name: 'tesseract-assets',
+  hooks: {
+    'astro:config:setup': ({ updateConfig }) => {
+      updateConfig({
+        vite: {
+          define: { __TESSERACT_ASSET_BASE__: JSON.stringify(TESSERACT_ASSET_BASE) },
+          plugins: [
+            {
+              name: 'tesseract-assets-dev',
+              configureServer(server) {
+                server.middlewares.use(TESSERACT_ASSET_BASE, (req, res, next) => {
+                  const relative = decodeURIComponent((req.url ?? '').split('?')[0] ?? '').replace(/^\/+/, '');
+                  const file = Object.hasOwn(TESSERACT_ASSETS, relative) ? TESSERACT_ASSETS[/** @type {keyof typeof TESSERACT_ASSETS} */ (relative)] : undefined;
+                  if (!file || !statSync(file, { throwIfNoEntry: false })?.isFile()) return next();
+                  res.setHeader('Content-Type', file.endsWith('.js') ? 'text/javascript' : 'application/gzip');
+                  createReadStream(file).pipe(res);
+                });
+              },
+            },
+          ],
+        },
+      });
+    },
+    'astro:build:done': ({ dir }) => {
+      for (const [relative, source] of Object.entries(TESSERACT_ASSETS)) {
+        cpSync(source, fileURLToPath(new URL(`.${TESSERACT_ASSET_BASE}${relative}`, dir)));
+      }
+    },
+  },
+};
+
 // https://astro.build/config
 export default defineConfig({
   site: SITE,
@@ -107,6 +165,7 @@ export default defineConfig({
   integrations: [
     preact(),
     pdfjsAssets,
+    tesseractAssets,
     mdx(),
     // Routes the unlisted, direct-link-only pages that are switched on in
     // src/lib/unlistedPages.ts — the one place to enable or disable them.
@@ -166,6 +225,11 @@ export default defineConfig({
         'js-yaml',
         'terser',
         'sql-formatter',
+        'graphql',
+        '@toon-format/toon',
+        'read-excel-file/universal',
+        // SQLite Viewer's engine (src/islands/shared/sqliteEngine.ts).
+        'sql.js',
         'bcryptjs',
         'qrcode-generator',
         'svgo/browser',

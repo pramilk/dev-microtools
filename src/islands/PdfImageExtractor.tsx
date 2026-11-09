@@ -19,6 +19,7 @@ import { FileDropzone } from './shared/FileDropzone';
 import { downloadUrl } from './shared/downloadUrl';
 import { downloadZip } from './shared/downloadZip';
 import { useWorkerTask } from './shared/useWorkerTask';
+import { supportsImageClipboard } from './shared/rasterizeSvg';
 import PdfImageExtractWorker from '../workers/pdfImageExtract.worker?worker';
 import type { PdfImageExtractWorkerRequest, PdfImageExtractWorkerResult } from '../workers/pdfImageExtract.worker';
 
@@ -42,9 +43,6 @@ type CopyState = 'idle' | 'copied' | 'failed';
 function revoke(extraction: Extraction | null): void {
   for (const image of extraction?.images ?? []) URL.revokeObjectURL(image.url);
 }
-
-const supportsImageClipboard = (): boolean =>
-  typeof ClipboardItem !== 'undefined' && typeof navigator !== 'undefined' && !!navigator.clipboard?.write;
 
 /** Browsers only reliably accept PNG on the clipboard, so a JPEG is converted on demand. */
 async function asPngBlob(blob: Blob): Promise<Blob> {

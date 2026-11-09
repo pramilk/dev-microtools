@@ -27,8 +27,8 @@ tools, the three CSS generators).
 | [URL Encoder & Decoder](https://devmicrotools.com/url-encode-decode/) | Percent-encode or decode URLs, and break one down into its parts. |
 | [Color Converter](https://devmicrotools.com/color-converter/) | Convert between HEX, RGB, HSL and OKLCH, with WCAG contrast checking. |
 | [Chmod Calculator](https://devmicrotools.com/chmod-calculator/) | Convert Unix file permissions between octal (755) and symbolic (rwxr-xr-x) notation, with checkboxes and setuid/setgid/sticky bits. |
-| [JSON, YAML, CSV & XML Converter](https://devmicrotools.com/data-format-converter/) | Convert data between JSON, YAML, CSV and XML in either direction. |
 | [JSON & XML to Types](https://devmicrotools.com/json-to-types/) | Turn a JSON or XML sample into TypeScript, Go, Java, C#, Kotlin, Swift, Rust or Python type definitions, with nested objects and optional fields inferred. |
+
 
 ### Format
 
@@ -39,6 +39,17 @@ tools, the three CSS generators).
 | [SQL Formatter](https://devmicrotools.com/sql-formatter/) | Beautify a SQL query with consistent indentation and keyword casing. |
 | [XML Formatter](https://devmicrotools.com/xml-formatter/) | Pretty-print, minify, validate, or convert XML to JSON — all in the browser. |
 | [Markdown Previewer](https://devmicrotools.com/markdown-previewer/) | Live-preview Markdown as HTML, or convert HTML back into Markdown, right in your browser. |
+| [GraphQL Formatter & Validator](https://devmicrotools.com/graphql-tools/) | Format, minify and validate GraphQL queries and schemas, with optional schema-aware checks. |
+| [OpenAPI & Swagger Viewer](https://devmicrotools.com/openapi-viewer/) | Browse an OpenAPI 3.x or Swagger 2.0 spec as readable endpoints, parameters, responses and schemas. |
+
+### Data
+
+| Tool | Description |
+|---|---|
+| [JSON, YAML, CSV & XML Converter](https://devmicrotools.com/data-format-converter/) | Convert data between JSON, YAML, CSV and XML in either direction. |
+| [JSON to TOON Converter](https://devmicrotools.com/toon-converter/) | Convert JSON to compact TOON and back, with a token-count comparison for LLM prompts. |
+| [CSV & Excel Viewer](https://devmicrotools.com/csv-excel-viewer/) | Open a CSV, TSV or Excel (.xlsx) file as a searchable, sortable table and export it as CSV or JSON. |
+| [SQLite Viewer](https://devmicrotools.com/sqlite-viewer/) | Open a SQLite database file to browse tables, inspect the schema and run read-only SQL, all in your browser. |
 
 ### Generate
 
@@ -54,6 +65,7 @@ tools, the three CSS generators).
 | [Meta Tag & Open Graph Generator](https://devmicrotools.com/meta-tag-generator/) | Build SEO, Open Graph and Twitter Card meta tags for a page, with a live search-result and social-card preview. |
 | [JSON-LD Schema Generator](https://devmicrotools.com/json-ld-generator/) | Build Article, Product, FAQ, How-to, Organization or Breadcrumb structured data from a form. |
 | [Mermaid Diagram Generator](https://devmicrotools.com/mermaid-diagram-generator/) | Write Mermaid syntax and see the diagram render live — flowcharts, sequence diagrams, ER diagrams, Gantt charts and more. |
+| [Code to Image Generator](https://devmicrotools.com/code-image-generator/) | Turn a code snippet into a shareable PNG or SVG with syntax colours, themes and a window frame. |
 
 ### Security
 
@@ -72,6 +84,7 @@ tools, the three CSS generators).
 | [Security Headers Analyzer](https://devmicrotools.com/security-headers-analyzer/) | Paste HTTP response headers to grade HSTS, CSP, cookies, clickjacking and CORS, with ready-to-use fixes. |
 | [TOTP Generator](https://devmicrotools.com/totp-generator/) | Generate and check live TOTP two-factor codes from a base32 secret, with a countdown and QR code. |
 | [Certificate Decoder](https://devmicrotools.com/x509-certificate-decoder/) | Decode a PEM certificate or CSR to see names, expiry, key, fingerprints and problems, plus a hostname check. |
+| [PEM & ASN.1 Decoder](https://devmicrotools.com/asn1-decoder/) | Decode PEM, base64 or hex DER into an ASN.1 tree, and identify public keys with their size and SPKI hash. |
 
 ### Text
 
@@ -128,6 +141,7 @@ tools, the three CSS generators).
 | [SVG Optimizer](https://devmicrotools.com/svg-optimizer/) | Strip comments, metadata, and editor cruft from SVG markup — tune precision, compare before/after, download. |
 | [Face & Plate Blur](https://devmicrotools.com/face-plate-blur/) | Blur, pixelate, or black out faces (auto-detected on-device), license plates, or anything else sensitive in a photo — right in your browser. |
 | [ASCII Art Generator](https://devmicrotools.com/ascii-art-generator/) | Convert an image into ASCII text art — pick the character set, width and contrast, then copy or download it. |
+| [Image to Text (OCR)](https://devmicrotools.com/image-to-text/) | Extract English text from a screenshot, photo or scan with OCR that runs entirely in your browser. |
 
 ### PDF
 

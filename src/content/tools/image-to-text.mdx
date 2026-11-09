@@ -1,0 +1,69 @@
+---
+title: Image to Text (OCR)
+headline: Image to Text — Extract Text from Images Online (OCR)
+description: Extract text from a screenshot, photo or scan with OCR that runs in your browser. English text, nothing uploaded. Copy or download the result. Free, no sign-up.
+summary: Extract English text from a screenshot, photo or scan with OCR that runs entirely in your browser.
+category: Images
+order: 77
+updated: 2026-11-08
+whatIsIt: >-
+  Optical character recognition, or OCR, reads the text in a picture and turns it into text you
+  can select, search and edit. Drop in a screenshot, a photo of a page or a scan, or simply paste
+  an image from your clipboard, and this tool extracts the English text from it. The recognition
+  runs on your own device, using the open-source Tesseract engine compiled to WebAssembly, so the
+  image is never uploaded to a server. That makes it suitable for documents you would not want
+  to send to an online service, such as invoices, ID photos or private messages. After the first
+  use the engine is cached by your browser, so later reads start straight away.
+useCases:
+  - Copying text out of a screenshot, a slide, an error dialog or a video frame that cannot be selected.
+  - Turning a photo of a printed page, a sign or a receipt into text you can edit or search.
+  - Pulling the numbers out of an invoice or a table in an image without retyping them.
+  - Reading text from a document you would rather not upload to a third-party OCR service.
+howTo:
+  - Choose an image, drop one onto the page, or paste a screenshot with Ctrl or Command and V. Click "Load example" to try a sample image.
+  - Click "Extract text". The first time, the page downloads the recognition engine, about 7 MB, and shows its progress. Later reads reuse it.
+  - Read the result and the confidence figure beneath it. If the confidence is low, try a larger, sharper or better-lit image.
+  - Copy the text, or download it as a .txt file.
+example:
+  label: A sample image containing three lines of printed text.
+  input: |-
+    Invoice #1042
+    Date: 2026-03-04
+    Total due: $129.50
+  output: |-
+    Invoice #1042
+    Date: 2026-03-04
+    Total due: $129.50
+  note: The input shows the text drawn into the sample image, and the output is what the engine reads back from the picture. Clean, high-contrast printed text like this is the easy case, and real photos usually give a less perfect result.
+faq:
+  - q: Is my image uploaded anywhere?
+    a: No. The image is read and recognised entirely in your browser, in a background worker on your device. The recognition engine and its English language data are served from this site itself, not from a third-party host, so no image or text ever leaves your computer.
+  - q: Why does the first use take longer?
+    a: The first time you extract text, the page downloads the recognition engine and the English language data, which together are about 7 MB. Your browser keeps them, so later reads begin straight away. A progress bar shows what is happening, and you can cancel at any time.
+  - q: Which languages are supported?
+    a: English only, for now. The engine itself supports many languages, but each one needs its own data file of several megabytes. Text in other languages, and especially in scripts that are not Latin, will come out wrong, so this tool is not suitable for them yet.
+  - q: How accurate is it?
+    a: It is very good on clean, printed text in a clear image, such as a screenshot or a scan. It is much weaker on handwriting, stylised or decorative fonts, small or blurry text, curved or skewed text, and low-contrast images. The confidence figure is the engine's own estimate, and it is a guide rather than a guarantee, so always check important numbers and names against the image.
+  - q: How can I get a better result?
+    a: Use the sharpest, largest version of the image you have, with the text running horizontally and dark text on a light background. Crop out anything that is not text, such as photos and borders, since they can produce stray characters. For a photo, make sure it is well lit and not at an angle.
+  - q: Does it keep the layout, tables or formatting?
+    a: Only the line breaks. It returns plain text, so columns, tables, fonts, bold and colours are not preserved. Text in a table is read row by row, and in a multi-column page the columns can run together. Check the result against the original if the structure matters.
+  - q: Why is there a file size limit?
+    a: Images up to 25 MB are accepted. Recognition decodes the whole picture into memory on your device, so a very large image can make the tab slow or fail. Resizing a huge photo to a more normal size usually also improves the speed without hurting the result.
+related:
+  - image-compressor
+  - image-cropper
+  - word-counter
+  - invisible-char-inspector
+---
+
+## How the text is read
+
+The tool uses [Tesseract](https://github.com/tesseract-ocr/tesseract), an open-source OCR engine, in
+its modern neural-network mode, running as WebAssembly through
+[Tesseract.js](https://github.com/naptha/tesseract.js). The engine finds the lines of text in the
+picture, reads each line, and reports how sure it is. Everything it needs is hosted by this site,
+and nothing is fetched from a third party at any point.
+
+Because the work happens in a background worker, the page stays responsive while a large image is
+being read, and you can cancel a read that is taking too long.

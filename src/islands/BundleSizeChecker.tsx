@@ -722,6 +722,8 @@ export default function BundleSizeChecker() {
     for (const image of container.querySelectorAll('img')) {
       image.loading = 'lazy';
       image.decoding = 'async';
+      // Image hosts get the visitor's IP regardless, but not which page they were embedded in.
+      image.setAttribute('referrerpolicy', 'no-referrer');
     }
   }, [readmeHtml]);
 

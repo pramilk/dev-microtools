@@ -20,6 +20,14 @@ import CronExplainer from '../islands/CronExplainer';
 import DataFormatConverter from '../islands/DataFormatConverter';
 import CidrCalculator from '../islands/CidrCalculator';
 import SqlFormatter from '../islands/SqlFormatter';
+import GraphqlTool from '../islands/GraphqlTool';
+import ToonTool from '../islands/ToonTool';
+import CodeImageGenerator from '../islands/CodeImageGenerator';
+import TableViewer from '../islands/TableViewer';
+import Asn1Decoder from '../islands/Asn1Decoder';
+import OpenApiViewer from '../islands/OpenApiViewer';
+import SqliteViewer from '../islands/SqliteViewer';
+import ImageToText from '../islands/ImageToText';
 import Minifier from '../islands/Minifier';
 import ImageBase64Tool from '../islands/ImageBase64Tool';
 import FakeDataGenerator from '../islands/FakeDataGenerator';
@@ -107,6 +115,14 @@ const REGISTRY: Record<string, FunctionComponent> = {
   'data-format-converter': DataFormatConverter,
   'cidr-subnet-calculator': CidrCalculator,
   'sql-formatter': SqlFormatter,
+  'graphql-tools': GraphqlTool,
+  'toon-converter': ToonTool,
+  'code-image-generator': CodeImageGenerator,
+  'csv-excel-viewer': TableViewer,
+  'asn1-decoder': Asn1Decoder,
+  'openapi-viewer': OpenApiViewer,
+  'sqlite-viewer': SqliteViewer,
+  'image-to-text': ImageToText,
   'html-css-js-minifier': Minifier,
   'image-base64-converter': ImageBase64Tool,
   'fake-data-generator': FakeDataGenerator,

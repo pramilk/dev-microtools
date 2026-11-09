@@ -270,6 +270,8 @@ describe('<BundleSizeChecker /> — single package mode', () => {
 
     const logo = document.querySelector('.bsc-readme__body img');
     expect(logo).toHaveAttribute('src', 'https://raw.githubusercontent.com/demo/demo-package/HEAD/assets/logo.png');
+    // Third-party image hosts must not learn which page embedded the image.
+    await waitFor(() => expect(logo).toHaveAttribute('referrerpolicy', 'no-referrer'));
   });
 
   it('explains what the module-format and sideEffects badges mean, on the page itself', async () => {

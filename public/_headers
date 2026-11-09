@@ -230,3 +230,74 @@
   Permissions-Policy: geolocation=(self), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https:; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'self' blob:; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+# Bundle Size Checker renders the package's own published README, whose images (logos,
+# shields.io badges, screenshots) are hosted on third-party origins — static-assets.mapbox.com,
+# img.shields.io, raw.githubusercontent.com (where relative paths are rewritten to) and so on.
+# The site-wide `img-src 'self' data: blob:` blocks every one of them, which shows as broken
+# images in the README section. This page alone widens img-src to https:. The README is
+# DOMPurify-sanitized and its images load with referrerpolicy="no-referrer"
+# (BundleSizeChecker.tsx), so image hosts see the visitor's IP but not which page they were on.
+# Same "!" detach lines as the blocks above, for the same reason — keep every other directive
+# identical to the site-wide policy.
+/bundle-size-checker/
+  ! X-Content-Type-Options
+  ! X-Frame-Options
+  ! Referrer-Policy
+  ! Permissions-Policy
+  ! Strict-Transport-Security
+  ! Content-Security-Policy
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+# SQLite Viewer runs SQLite compiled to WebAssembly (sql.js), whose instantiation needs
+# 'wasm-unsafe-eval' in script-src — the same narrow keyword the other WebAssembly pages use.
+# The wasm file itself is a same-origin build asset, so connect-src needs nothing new. Same "!"
+# detach lines as the blocks above, for the same reason; every other directive is identical to
+# the site-wide policy.
+/sqlite-viewer/
+  ! X-Content-Type-Options
+  ! X-Frame-Options
+  ! Referrer-Policy
+  ! Permissions-Policy
+  ! Strict-Transport-Security
+  ! Content-Security-Policy
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+# Self-hosted vendor files (pdf.js data files, Tesseract's worker, WebAssembly core and language
+# data) must NOT carry their own Content-Security-Policy header, for the same reason as /_astro/*
+# above: Image to Text loads /vendor/tesseract-*/worker.min.js as a dedicated Worker, and a
+# same-origin worker inherits its CREATING page's policy (which has 'wasm-unsafe-eval') only if
+# the worker script's own response has no CSP header. With the site-wide "/*" rule's default
+# policy on it instead, the worker could not instantiate the OCR WebAssembly and recognition
+# would fail silently in production while working everywhere else.
+/vendor/*
+  ! Content-Security-Policy
+
+# Image to Text runs Tesseract OCR as WebAssembly in a Web Worker, so it needs 'wasm-unsafe-eval'
+# in script-src (the same narrow keyword the other WebAssembly pages use) and worker-src 'self'
+# (already allowed). The worker, the OCR core and the language data are all same-origin files
+# under /vendor/ (see tesseractAssets in astro.config.mjs), so connect-src needs nothing new and
+# no third-party host is ever contacted. Same "!" detach lines as the blocks above.
+/image-to-text/
+  ! X-Content-Type-Options
+  ! X-Frame-Options
+  ! Referrer-Policy
+  ! Permissions-Policy
+  ! Strict-Transport-Security
+  ! Content-Security-Policy
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'

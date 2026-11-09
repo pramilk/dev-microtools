@@ -11,6 +11,7 @@ import { ErrorMessage } from './shared/ErrorMessage';
 import { ShareLinkButton } from './shared/ShareLinkButton';
 import { CopyButton } from './shared/CopyButton';
 import { DownloadButton } from './shared/DownloadButton';
+import { rasterizeSvgToPng } from './shared/rasterizeSvg';
 
 const SYMBOLOGY_LABELS: Record<BarcodeSymbology, string> = {
   code128b: 'Code 128',
@@ -49,32 +50,6 @@ interface ShareState {
   symbology: BarcodeSymbology;
   value: string;
   code39Checksum: boolean;
-}
-
-/** Rasterises the SVG markup to a PNG blob via an off-screen canvas. */
-async function rasterizeToPng(svgMarkup: string, width: number, height: number): Promise<Blob> {
-  const svgUrl = URL.createObjectURL(new Blob([svgMarkup], { type: 'image/svg+xml' }));
-  try {
-    const image = new Image();
-    await new Promise<void>((resolve, reject) => {
-      image.onload = () => resolve();
-      image.onerror = () => reject(new Error('Could not render the barcode as an image.'));
-      image.src = svgUrl;
-    });
-
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('This browser does not support canvas image export.');
-    context.drawImage(image, 0, 0, width, height);
-
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-    if (!blob) throw new Error('Could not export a PNG from this barcode.');
-    return blob;
-  } finally {
-    URL.revokeObjectURL(svgUrl);
-  }
 }
 
 function saveBlob(blob: Blob, filename: string): void {
@@ -142,7 +117,7 @@ export default function BarcodeGenerator() {
     const { width, height } = barcodeSvgDimensions(pattern, options);
     const id = (requestId.current += 1);
     try {
-      const blob = await rasterizeToPng(svg, width, height);
+      const blob = await rasterizeSvgToPng(svg, width, height, { subject: 'barcode' });
       if (id !== requestId.current) return;
       saveBlob(blob, `${symbology}-barcode.png`);
     } catch (pngError) {

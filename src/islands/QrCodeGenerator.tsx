@@ -29,6 +29,7 @@ import { ErrorMessage } from './shared/ErrorMessage';
 import { ShareLinkButton } from './shared/ShareLinkButton';
 import { FileDropzone } from './shared/FileDropzone';
 import { formatBytes } from './shared/formatBytes';
+import { rasterizeSvgToPng, supportsImageClipboard } from './shared/rasterizeSvg';
 
 const LEVEL_HINTS: Record<QrErrorCorrectionLevel, string> = {
   L: 'Low — ~7% of the code can be damaged and still scan. Smallest code.',
@@ -153,35 +154,6 @@ function typeIconDataUrl(type: QrContentType, color: string): string {
     `${TYPE_ICON_PATHS[type]}</svg>`;
   return svgToDataUrl(svg);
 }
-
-/** Rasterises the SVG markup to a PNG blob via an off-screen canvas. */
-async function rasterizeToPng(svgMarkup: string, width: number, height: number = width): Promise<Blob> {
-  const svgUrl = URL.createObjectURL(new Blob([svgMarkup], { type: 'image/svg+xml' }));
-  try {
-    const image = new Image();
-    await new Promise<void>((resolve, reject) => {
-      image.onload = () => resolve();
-      image.onerror = () => reject(new Error('Could not render the QR code as an image.'));
-      image.src = svgUrl;
-    });
-
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('This browser does not support canvas image export.');
-    context.drawImage(image, 0, 0, width, height);
-
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-    if (!blob) throw new Error('Could not export a PNG from this QR code.');
-    return blob;
-  } finally {
-    URL.revokeObjectURL(svgUrl);
-  }
-}
-
-const supportsImageClipboard = (): boolean =>
-  typeof ClipboardItem !== 'undefined' && typeof navigator !== 'undefined' && !!navigator.clipboard?.write;
 
 function saveBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
@@ -489,7 +461,7 @@ export default function QrCodeGenerator() {
     const svg = matrixToSvg(matrix, { cellSize, darkColor, lightColor, logo: logoOption, caption: captionOption });
     const { width, height } = qrImageDimensions(matrix, { cellSize, caption: captionOption });
     try {
-      const blob = await rasterizeToPng(svg, width, height);
+      const blob = await rasterizeSvgToPng(svg, width, height, { subject: 'QR code' });
       saveBlob(blob, 'qr-code.png');
     } catch (err) {
       setExportError(err instanceof Error ? err.message : 'Could not export a PNG from this QR code.');
@@ -513,7 +485,7 @@ export default function QrCodeGenerator() {
     try {
       const svg = matrixToSvg(matrix, { cellSize: 10, darkColor, lightColor, logo: logoOption, caption: captionOption });
       const { width, height } = qrImageDimensions(matrix, { cellSize: 10, caption: captionOption });
-      const blob = await rasterizeToPng(svg, width, height);
+      const blob = await rasterizeSvgToPng(svg, width, height, { subject: 'QR code' });
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
       setCopyState('copied');
     } catch {

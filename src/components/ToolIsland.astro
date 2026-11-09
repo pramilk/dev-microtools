@@ -19,6 +19,14 @@ import CronExplainer from '../islands/CronExplainer';
 import DataFormatConverter from '../islands/DataFormatConverter';
 import CidrCalculator from '../islands/CidrCalculator';
 import SqlFormatter from '../islands/SqlFormatter';
+import GraphqlTool from '../islands/GraphqlTool';
+import ToonTool from '../islands/ToonTool';
+import CodeImageGenerator from '../islands/CodeImageGenerator';
+import TableViewer from '../islands/TableViewer';
+import Asn1Decoder from '../islands/Asn1Decoder';
+import OpenApiViewer from '../islands/OpenApiViewer';
+import SqliteViewer from '../islands/SqliteViewer';
+import ImageToText from '../islands/ImageToText';
 import Minifier from '../islands/Minifier';
 import ImageBase64Tool from '../islands/ImageBase64Tool';
 import FakeDataGenerator from '../islands/FakeDataGenerator';
@@ -121,6 +129,14 @@ if (!registeredSlugs().includes(slug)) {
 {slug === 'data-format-converter' && <DataFormatConverter client:load />}
 {slug === 'cidr-subnet-calculator' && <CidrCalculator client:load />}
 {slug === 'sql-formatter' && <SqlFormatter client:load />}
+{slug === 'graphql-tools' && <GraphqlTool client:load />}
+{slug === 'toon-converter' && <ToonTool client:load />}
+{slug === 'code-image-generator' && <CodeImageGenerator client:load />}
+{slug === 'csv-excel-viewer' && <TableViewer client:load />}
+{slug === 'asn1-decoder' && <Asn1Decoder client:load />}
+{slug === 'openapi-viewer' && <OpenApiViewer client:load />}
+{slug === 'sqlite-viewer' && <SqliteViewer client:load />}
+{slug === 'image-to-text' && <ImageToText client:load />}
 {slug === 'html-css-js-minifier' && <Minifier client:load />}
 {slug === 'image-base64-converter' && <ImageBase64Tool client:load />}
 {slug === 'fake-data-generator' && <FakeDataGenerator client:load />}

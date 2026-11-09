@@ -17,6 +17,7 @@ import { CopyButton } from './shared/CopyButton';
 import { DownloadButton } from './shared/DownloadButton';
 import { ShareLinkButton } from './shared/ShareLinkButton';
 import { downloadUrl } from './shared/downloadUrl';
+import { rasterizeSvgToPng, supportsImageClipboard } from './shared/rasterizeSvg';
 
 const ZOOM_MIN = 0.25;
 const ZOOM_MAX = 4;
@@ -30,36 +31,6 @@ const clampZoom = (value: number): number => Math.min(ZOOM_MAX, Math.max(ZOOM_MI
 
 const isKnownTheme = (value: unknown): value is MermaidTheme =>
   typeof value === 'string' && MERMAID_THEMES.some((theme) => theme.id === value);
-
-/** Rasterises the SVG markup to a PNG blob via an off-screen canvas — the same dance
- *  QR Code Generator and Barcode Generator each do for their own SVG output. */
-async function rasterizeToPng(svgMarkup: string, width: number, height: number): Promise<Blob> {
-  const svgUrl = URL.createObjectURL(new Blob([svgMarkup], { type: 'image/svg+xml' }));
-  try {
-    const image = new Image();
-    await new Promise<void>((resolve, reject) => {
-      image.onload = () => resolve();
-      image.onerror = () => reject(new Error('Could not render the diagram as an image.'));
-      image.src = svgUrl;
-    });
-
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('This browser does not support canvas image export.');
-    context.drawImage(image, 0, 0, width, height);
-
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-    if (!blob) throw new Error('Could not export a PNG from this diagram.');
-    return blob;
-  } finally {
-    URL.revokeObjectURL(svgUrl);
-  }
-}
-
-const supportsImageClipboard = (): boolean =>
-  typeof ClipboardItem !== 'undefined' && typeof navigator !== 'undefined' && !!navigator.clipboard?.write;
 
 /** Fixed box every example thumbnail is scaled to fit inside, contain-style. */
 const THUMB_WIDTH = 108;
@@ -323,7 +294,7 @@ export default function MermaidDiagramGenerator() {
     setExportError(null);
     try {
       const { width, height } = svgIntrinsicSize(svg);
-      const blob = await rasterizeToPng(svg, Math.round(width * PNG_EXPORT_SCALE), Math.round(height * PNG_EXPORT_SCALE));
+      const blob = await rasterizeSvgToPng(svg, width, height, { scale: PNG_EXPORT_SCALE, subject: 'diagram' });
       const url = URL.createObjectURL(blob);
       downloadUrl(url, 'diagram.png');
       URL.revokeObjectURL(url);
@@ -349,7 +320,7 @@ export default function MermaidDiagramGenerator() {
     if (copyResetTimer.current !== null) clearTimeout(copyResetTimer.current);
     try {
       const { width, height } = svgIntrinsicSize(svg);
-      const blob = await rasterizeToPng(svg, Math.round(width * PNG_EXPORT_SCALE), Math.round(height * PNG_EXPORT_SCALE));
+      const blob = await rasterizeSvgToPng(svg, width, height, { scale: PNG_EXPORT_SCALE, subject: 'diagram' });
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
       setCopyState('copied');
     } catch {

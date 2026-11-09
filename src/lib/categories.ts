@@ -11,6 +11,7 @@
 export const CATEGORIES = [
   'Convert',
   'Format',
+  'Data',
   'Generate',
   'Security',
   'Text',
@@ -33,6 +34,7 @@ export type Category = (typeof CATEGORIES)[number];
 export const CATEGORY_SLUGS: Record<Category, string> = {
   Convert: 'convert',
   Format: 'format',
+  Data: 'data',
   Generate: 'generate',
   Security: 'security',
   Text: 'text',
@@ -60,9 +62,11 @@ export function categoryFromSlug(slug: string): Category | undefined {
  */
 export const CATEGORY_INTROS: Record<Category, string> = {
   Convert:
-    'Convert data between the formats developers hit every day: Base64/Base32/Base58, JSON/YAML/CSV/XML, CSS colour spaces, Unix chmod permissions between octal and symbolic notation, Docker run commands and Compose files, and JSON/XML into typed source code. Every converter shows both directions at once, so you can check a round trip instantly.',
+    'Convert values between the representations developers meet every day: Base64/Base32/Base58 text encodings, URL percent-encoding, CSS colour spaces, Unix chmod permissions between octal and symbolic notation, Docker run commands and Compose files, and JSON or XML samples into typed source code. Every converter shows both directions at once, so you can check a round trip instantly.',
   Format:
     "Beautify or minify code without installing a linter or IDE plugin: pretty-print and validate JSON, format SQL queries, indent XML, minify HTML/CSS/JavaScript for production, and preview Markdown as rendered HTML. Paste malformed input and get a clear error pointing at exactly what's wrong.",
+  Data:
+    'Open, inspect and reshape data files without a spreadsheet or a database client: browse a CSV, TSV or Excel workbook as a searchable, sortable table, open a SQLite database to read its tables and run read-only SQL, convert between JSON, YAML, CSV and XML, and re-encode JSON as compact TOON to cut the tokens it costs in an LLM prompt. Files are read in your browser and never uploaded.',
   Generate:
     'Generate the small artifacts a project always needs: UUIDs, QR codes, barcodes, placeholder text, realistic fake test data, URL-safe slugs, curl commands built from a form, and the meta tags or JSON-LD structured data a page is missing. No sign-up, no rate limits, no watermarks.',
   Security:
@@ -81,8 +85,9 @@ export const CATEGORY_INTROS: Record<Category, string> = {
 
 /** Short, distinct <title>/H1 per category page — not a templated "X Tools" for every category. */
 export const CATEGORY_HEADLINES: Record<Category, string> = {
-  Convert: 'Data & Format Converters',
+  Convert: 'Encoding & Format Converters',
   Format: 'Code Formatters & Beautifiers',
+  Data: 'Data Viewers & Converters — CSV, Excel, SQLite, JSON',
   Generate: 'Generators — UUID, QR, Fake Data & More',
   Security: 'Security & Cryptography Tools',
   Text: 'Text & String Utilities',
