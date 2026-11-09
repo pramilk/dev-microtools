@@ -91,6 +91,9 @@ import TimezoneConverter from '../islands/TimezoneConverter';
 import DateCalculator from '../islands/DateCalculator';
 import IsoDurationParser from '../islands/IsoDurationParser';
 import { registeredSlugs } from '../lib/toolRegistry';
+import GraphvizRenderer from '../islands/GraphvizRenderer';
+import SqlToErDiagram from '../islands/SqlToErDiagram';
+import OgImageGenerator from '../islands/OgImageGenerator';
 
 interface Props {
   slug: string;
@@ -205,3 +208,6 @@ if (!registeredSlugs().includes(slug)) {
 {slug === 'timezone-converter' && <TimezoneConverter client:load />}
 {slug === 'date-calculator' && <DateCalculator client:load />}
 {slug === 'iso-duration-parser' && <IsoDurationParser client:load />}
+{slug === 'graphviz-diagram-generator' && <GraphvizRenderer client:load />}
+{slug === 'sql-to-er-diagram' && <SqlToErDiagram client:load />}
+{slug === 'open-graph-image-generator' && <OgImageGenerator client:load />}

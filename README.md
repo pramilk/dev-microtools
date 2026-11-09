@@ -66,6 +66,9 @@ tools, the three CSS generators).
 | [JSON-LD Schema Generator](https://devmicrotools.com/json-ld-generator/) | Build Article, Product, FAQ, How-to, Organization or Breadcrumb structured data from a form. |
 | [Mermaid Diagram Generator](https://devmicrotools.com/mermaid-diagram-generator/) | Write Mermaid syntax and see the diagram render live — flowcharts, sequence diagrams, ER diagrams, Gantt charts and more. |
 | [Code to Image Generator](https://devmicrotools.com/code-image-generator/) | Turn a code snippet into a shareable PNG or SVG with syntax colours, themes and a window frame. |
+| [Graphviz Diagram Generator](https://devmicrotools.com/graphviz-diagram-generator/) | Write Graphviz DOT source and see the graph render live with any layout engine, then export SVG, PNG or PDF. |
+| [SQL to ER Diagram](https://devmicrotools.com/sql-to-er-diagram/) | Paste CREATE TABLE statements and get an entity-relationship diagram, plus the Mermaid source. |
+| [Open Graph Image Generator](https://devmicrotools.com/open-graph-image-generator/) | Design a 1200×630 social-share card for a link preview and download it as a PNG. |
 
 ### Security
 

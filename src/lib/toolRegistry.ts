@@ -91,6 +91,9 @@ import CertificateDecoder from '../islands/CertificateDecoder';
 import TimezoneConverter from '../islands/TimezoneConverter';
 import DateCalculator from '../islands/DateCalculator';
 import IsoDurationParser from '../islands/IsoDurationParser';
+import GraphvizRenderer from '../islands/GraphvizRenderer';
+import SqlToErDiagram from '../islands/SqlToErDiagram';
+import OgImageGenerator from '../islands/OgImageGenerator';
 
 /**
  * Maps a content-collection slug to the island that renders that tool.
@@ -191,6 +194,9 @@ const REGISTRY: Record<string, FunctionComponent> = {
   'timezone-converter': TimezoneConverter,
   'date-calculator': DateCalculator,
   'iso-duration-parser': IsoDurationParser,
+  'graphviz-diagram-generator': GraphvizRenderer,
+  'sql-to-er-diagram': SqlToErDiagram,
+  'open-graph-image-generator': OgImageGenerator,
 };
 
 /**

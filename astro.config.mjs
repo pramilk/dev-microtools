@@ -190,6 +190,24 @@ export default defineConfig({
         return lastmod ? { ...item, lastmod } : item;
       },
     }),
+    // @astrojs/sitemap only writes `sitemap-index.xml` (+ `sitemap-0.xml`), but `/sitemap.xml`
+    // is the first place Search Console, Bing and most crawlers look, and it 404'd. This also
+    // publishes the same index there as a plain 200 (not a redirect, which some validators
+    // reject for sitemaps). It must stay AFTER `sitemap()` so that integration's build:done
+    // hook has already written the index by the time this one copies it.
+    {
+      name: 'sitemap-xml-alias',
+      hooks: {
+        'astro:build:done': ({ dir }) => {
+          const root = fileURLToPath(dir);
+          const index = path.join(root, 'sitemap-index.xml');
+          if (!statSync(index, { throwIfNoEntry: false })?.isFile()) {
+            throw new Error('sitemap-xml-alias: sitemap-index.xml was not generated, so /sitemap.xml cannot be created.');
+          }
+          cpSync(index, path.join(root, 'sitemap.xml'));
+        },
+      },
+    },
   ],
   build: {
     // Emit `/tools/foo/index.html` so URLs stay trailing-slash consistent.

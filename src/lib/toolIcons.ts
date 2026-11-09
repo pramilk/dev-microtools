@@ -102,6 +102,9 @@ export const TOOL_ICONS: Record<string, string> = {
   'timezone-converter': 'TZ',
   'date-calculator': 'CAL',
   'iso-duration-parser': 'DUR',
+  'graphviz-diagram-generator': 'GVZ',
+  'sql-to-er-diagram': 'ERD',
+  'open-graph-image-generator': 'OGI',
 };
 
 export const DEFAULT_TOOL_ICON = '▪';

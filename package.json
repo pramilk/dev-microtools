@@ -34,6 +34,7 @@
     "@noble/hashes": "^2.4.0",
     "@tesseract.js-data/eng": "^1.0.0",
     "@toon-format/toon": "^4.4.0",
+    "@viz-js/viz": "^3.31.0",
     "astro": "^7.2.2",
     "astro-og-canvas": "^0.13.0",
     "bcryptjs": "^3.0.3",

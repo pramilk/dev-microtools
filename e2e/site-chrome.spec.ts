@@ -95,4 +95,27 @@ test.describe('Crawler files', () => {
     expect(body).toMatch(/User-agent: GPTBot\n(User-agent: .+\n|#.*\n)*Allow: \//);
     expect(body).toMatch(/User-agent: Bytespider\n(User-agent: .+\n|#.*\n)*Disallow: \//);
   });
+
+  // `/sitemap.xml` is the first URL crawlers and Search Console try. @astrojs/sitemap only
+  // writes `sitemap-index.xml`, so an alias is published at build time (astro.config.mjs);
+  // this guards against it 404ing again.
+  for (const path of ['/sitemap.xml', '/sitemap-index.xml']) {
+    test(`serves ${path} as a valid sitemap index pointing at a real URL set`, async ({ request }) => {
+      const response = await request.get(path);
+
+      expect(response.status()).toBe(200);
+      expect(response.headers()['content-type']).toMatch(/xml/);
+
+      const body = await response.text();
+      expect(body).toContain('<sitemapindex');
+
+      const child = /<loc>https:\/\/devmicrotools\.com(\/sitemap-\d+\.xml)<\/loc>/.exec(body);
+      const childPath = child?.[1];
+      if (!childPath) throw new Error('the sitemap index must list a child sitemap');
+
+      const childResponse = await request.get(childPath);
+      expect(childResponse.status()).toBe(200);
+      expect(await childResponse.text()).toContain('<urlset');
+    });
+  }
 });
