@@ -5,7 +5,7 @@ description: Preview Markdown as live rendered HTML with GitHub Flavored Markdow
 summary: Live-preview Markdown as HTML, or convert HTML back into Markdown, right in your browser.
 category: Format
 order: 13
-updated: 2026-09-01
+updated: 2026-11-08
 whatIsIt: >-
   A README, a pull request description, a changelog entry, a wiki page — Markdown is the
   default way developers write formatted text, but a raw `.md` file is hard to proofread as
@@ -65,6 +65,8 @@ faq:
     a: The "Preview" view always shows a rendered result you can eyeball, and "Source" always shows text you can copy — which text depends on the direction. Converting Markdown to HTML, "Source" is the generated HTML markup itself. Converting HTML to Markdown, "Source" is the converted Markdown, and "Preview" renders that Markdown back to HTML purely so you have something to look at — Markdown has no "invalid" state a parser can flag, so seeing it rendered is the real way to catch anything the conversion couldn't carry across.
   - q: Is there a size limit?
     a: Yes, 500,000 characters in either direction. Both the Markdown renderer and the HTML-to-Markdown converter run synchronously in your browser tab with no server to offload to and no way to show progress, so an unbounded document would freeze the page. That covers any realistically hand-written document — a file that large is almost always generated and better processed by the tool that generated it.
+  - q: Can I save the rendered Markdown as a PDF?
+    a: Yes. The Save as PDF button opens your browser's print dialog with the rendered document on a white page, and you choose Save as PDF as the destination. No PDF library is involved, so the tool stays small, and nothing is uploaded. Page size, margins and headers can be adjusted in the print dialog.
 related:
   - json-formatter
   - sql-formatter

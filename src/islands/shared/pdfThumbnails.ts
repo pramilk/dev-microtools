@@ -1,6 +1,7 @@
 import { AnnotationMode, GlobalWorkerOptions, getDocument, version } from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { FORMAT_INFO, planRender, type PageImageFormat } from '../../lib/tools/pdfToImage';
+import type { RedactionBox } from '../../lib/tools/pdfRedact';
 
 /**
  * Draws PDF pages as small images with pdf.js. Only ever loaded through a dynamic `import()`
@@ -42,8 +43,20 @@ export interface PageImageOptions {
   transparent: boolean;
 }
 
+/** A page drawn with black boxes burned into its pixels, for Redact PDF. */
+export interface RedactedPageImage {
+  /** JPEG bytes of the page with the boxes painted over. */
+  blob: Blob;
+  /** The page's size in points (rotation applied) — the size to give the page in the output PDF. */
+  widthPt: number;
+  heightPt: number;
+  capped: boolean;
+}
+
 export interface ThumbnailDocument {
   readonly pageCount: number;
+  /** Draws a page at `dpi` and paints opaque black over each box (fractions of the page) before encoding. */
+  renderRedacted(pageIndex: number, dpi: number, boxes: readonly Pick<RedactionBox, 'x' | 'y' | 'w' | 'h'>[]): Promise<RedactedPageImage>;
   /** Draws a page at `dpi` and encodes it as a JPEG or PNG — the PDF to Image output. */
   renderImage(pageIndex: number, options: PageImageOptions): Promise<PageImage>;
   /** Renders a page to fit inside `width` × `height` CSS pixels (sharp on high-DPI screens). */
@@ -117,6 +130,41 @@ export async function openThumbnailDocument(bytes: Uint8Array): Promise<Thumbnai
       } finally {
         // Frees the bitmap now rather than whenever the garbage collector gets to it — a
         // 300 DPI page is tens of megabytes, and Safari caps total canvas memory.
+        if (canvas) {
+          canvas.width = 0;
+          canvas.height = 0;
+        }
+        page.cleanup();
+      }
+    },
+    async renderRedacted(pageIndex, dpi, boxes) {
+      const page = await doc.getPage(pageIndex + 1);
+      let canvas: HTMLCanvasElement | null = null;
+      try {
+        const natural = page.getViewport({ scale: 1 });
+        const plan = planRender(natural.width, natural.height, dpi);
+        const viewport = page.getViewport({ scale: plan.scale });
+        canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(viewport.width));
+        canvas.height = Math.max(1, Math.round(viewport.height));
+        await page.render({ canvas, viewport, annotationMode: AnnotationMode.ENABLE }).promise;
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('this browser can’t draw on a page image');
+        context.fillStyle = '#000000';
+        for (const box of boxes) {
+          // Rounded outwards so a box never leaves a hairline of the page showing at its edge.
+          const left = Math.max(0, Math.floor(box.x * canvas.width) - 1);
+          const top = Math.max(0, Math.floor(box.y * canvas.height) - 1);
+          const right = Math.min(canvas.width, Math.ceil((box.x + box.w) * canvas.width) + 1);
+          const bottom = Math.min(canvas.height, Math.ceil((box.y + box.h) * canvas.height) + 1);
+          context.fillRect(left, top, right - left, bottom - top);
+        }
+        const drawn = canvas;
+        const blob = await new Promise<Blob>((resolve, reject) =>
+          drawn.toBlob((made) => (made ? resolve(made) : reject(new Error('this browser couldn’t encode the page — try a lower resolution'))), 'image/jpeg', 0.92)
+        );
+        return { blob, widthPt: natural.width, heightPt: natural.height, capped: plan.capped };
+      } finally {
         if (canvas) {
           canvas.width = 0;
           canvas.height = 0;

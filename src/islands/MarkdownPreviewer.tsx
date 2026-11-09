@@ -15,6 +15,7 @@ import { CopyButton } from './shared/CopyButton';
 import { DownloadButton } from './shared/DownloadButton';
 import { ShareLinkButton } from './shared/ShareLinkButton';
 import { useTextFileDrop } from './shared/useTextFileDrop';
+import { forPrint, printHtmlAsPdf } from './shared/printHtmlAsPdf';
 
 const SAMPLE_MARKDOWN = `# Release Notes
 
@@ -347,6 +348,15 @@ export default function MarkdownPreviewer() {
                   Source
                 </button>
               </div>
+              <button
+                type="button"
+                class="btn"
+                onClick={() => printHtmlAsPdf(forPrint(buildPreviewDocument(previewHtml, 'light'), 'document'))}
+                disabled={previewHtml === ''}
+                title="Open the print dialog with the rendered document, then choose Save as PDF"
+              >
+                Save as PDF
+              </button>
               <CopyButton value={output} describe={isMarkdownToHtml ? 'the generated HTML' : 'the converted Markdown'} />
               <DownloadButton
                 value={output}

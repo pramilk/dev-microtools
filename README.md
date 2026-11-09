@@ -156,6 +156,11 @@ tools, the three CSS generators).
 | [Organize PDF](https://devmicrotools.com/organize-pdf/) | Reorder, rotate, delete and insert PDF pages; add page numbers, a watermark or a background. Nothing is uploaded. |
 | [Protect PDF](https://devmicrotools.com/protect-pdf/) | Add an open password and restrict printing, copying and editing, with AES-256. Nothing is uploaded. |
 | [Unlock PDF](https://devmicrotools.com/unlock-pdf/) | Remove a PDF's password or restrictions when you know the password. Reads RC4 to AES-256. Nothing is uploaded. |
+| [PDF to Word](https://devmicrotools.com/pdf-to-word/) | Convert a text-based PDF into an editable .docx — headings, paragraphs, lists and simple tables rebuilt. Nothing is uploaded. |
+| [PDF to Markdown](https://devmicrotools.com/pdf-to-markdown/) | Convert a text-based PDF to Markdown with headings, lists and code kept, plus a token estimate. Nothing is uploaded. |
+| [PDF to Text (OCR)](https://devmicrotools.com/pdf-to-text/) | Extract text from a PDF, and read scanned pages with optional OCR on request. English only, nothing uploaded. |
+| [Redact PDF](https://devmicrotools.com/redact-pdf/) | Permanently black out text and images in a PDF — by drawing boxes or searching. Nothing is uploaded. |
+| [PDF Metadata](https://devmicrotools.com/pdf-metadata/) | View, edit or strip a PDF's hidden author, dates, software and XMP data. Nothing is uploaded. |
 
 ### CSS
 

@@ -77,6 +77,11 @@ import SplitPdf from '../islands/SplitPdf';
 import OrganizePdf from '../islands/OrganizePdf';
 import ProtectPdf from '../islands/ProtectPdf';
 import UnlockPdf from '../islands/UnlockPdf';
+import PdfToWord from '../islands/PdfToWord';
+import PdfToMarkdown from '../islands/PdfToMarkdown';
+import PdfToText from '../islands/PdfToText';
+import RedactPdf from '../islands/RedactPdf';
+import PdfMetadata from '../islands/PdfMetadata';
 import AesEncryptDecrypt from '../islands/AesEncryptDecrypt';
 import RsaEncryptDecrypt from '../islands/RsaEncryptDecrypt';
 import PhishingEmailChecker from '../islands/PhishingEmailChecker';
@@ -172,6 +177,11 @@ const REGISTRY: Record<string, FunctionComponent> = {
   'organize-pdf': OrganizePdf,
   'protect-pdf': ProtectPdf,
   'unlock-pdf': UnlockPdf,
+  'pdf-to-word': PdfToWord,
+  'pdf-to-markdown': PdfToMarkdown,
+  'pdf-to-text': PdfToText,
+  'redact-pdf': RedactPdf,
+  'pdf-metadata': PdfMetadata,
   'aes-encrypt-decrypt': AesEncryptDecrypt,
   'rsa-encrypt-decrypt': RsaEncryptDecrypt,
   'phishing-email-checker': PhishingEmailChecker,
