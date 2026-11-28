@@ -100,6 +100,11 @@ export function GeoMap({ shapes, bbox, selected, onSelect, zoomTo, label, placeh
     };
   }, []);
 
+  // Checked after mount, not during render: the server has no `document`, and a button that only
+  // the client renders would not match the server HTML at hydration.
+  const [fullscreenSupported, setFullscreenSupported] = useState(false);
+  useEffect(() => setFullscreenSupported(document.fullscreenEnabled), []);
+
   useEffect(() => {
     const handler = () => {
       setIsFullscreen(document.fullscreenElement === wrapRef.current);
@@ -176,7 +181,6 @@ export function GeoMap({ shapes, bbox, selected, onSelect, zoomTo, label, placeh
     event.preventDefault();
   };
 
-  const fullscreenSupported = typeof document !== 'undefined' && document.fullscreenEnabled;
   const toggleFullscreen = () => {
     if (!wrapRef.current) return;
     if (document.fullscreenElement) void document.exitFullscreen();

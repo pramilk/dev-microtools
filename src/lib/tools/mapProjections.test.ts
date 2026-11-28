@@ -2,6 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { geoArea, geoPath } from 'd3-geo';
 import {
   DEFAULT_PROJECTION_ID,
+  MAX_ZOOM,
+  clampView,
+  clientToVirtual,
+  fullView,
+  panPanel,
+  viewBoxOf,
+  zoomPanel,
   MAP_WIDTH,
   PROJECTIONS,
   codeFor,
@@ -209,5 +216,51 @@ describe('snippets', () => {
   it('writes a d3 snippet with the rotation when centred elsewhere', () => {
     expect(d3Snippet(byId('robinson'), [0, 0])).toBe("const projection = d3.geoRobinson()\n  .fitSize([width, height], { type: 'Sphere' });");
     expect(d3Snippet(byId('orthographic'), [-20, 25])).toContain('.rotate([20, -25])');
+  });
+});
+
+describe('panel zoom', () => {
+  const W = 960;
+  const H = 480;
+
+  it('starts showing the whole map', () => {
+    expect(viewBoxOf(fullView(W, H), W, H)).toEqual({ x: 0, y: 0, width: W, height: H });
+  });
+
+  it('zooms about the middle of the view and back out to the whole map', () => {
+    const in2 = zoomPanel(fullView(W, H), 2, W, H);
+    expect(viewBoxOf(in2, W, H)).toEqual({ x: 240, y: 120, width: 480, height: 240 });
+    expect(viewBoxOf(zoomPanel(in2, 0.5, W, H), W, H)).toEqual({ x: 0, y: 0, width: W, height: H });
+  });
+
+  it('clamps the zoom to its range, and treats a broken zoom as 100%', () => {
+    let view = fullView(W, H);
+    for (let i = 0; i < 10; i++) view = zoomPanel(view, 2, W, H);
+    expect(view.zoom).toBe(MAX_ZOOM);
+    expect(zoomPanel(fullView(W, H), 0.25, W, H).zoom).toBe(1);
+    expect(clampView({ zoom: Number.NaN, cx: 0, cy: 0 }, W, H)).toEqual(fullView(W, H));
+  });
+
+  it('pans, but never past the edge of the map', () => {
+    const in4 = zoomPanel(fullView(W, H), 4, W, H);
+    expect(viewBoxOf(panPanel(in4, 100, -50, W, H), W, H)).toEqual({ x: 460, y: 130, width: 240, height: 120 });
+    expect(viewBoxOf(panPanel(in4, 10_000, 10_000, W, H), W, H)).toEqual({ x: 720, y: 360, width: 240, height: 120 });
+    expect(viewBoxOf(panPanel(in4, -10_000, -10_000, W, H), W, H)).toEqual({ x: 0, y: 0, width: 240, height: 120 });
+    // At 100% there is nowhere to pan to.
+    expect(viewBoxOf(panPanel(fullView(W, H), 300, 300, W, H), W, H)).toEqual({ x: 0, y: 0, width: W, height: H });
+  });
+
+  it('keeps the window inside a map whose height changed under it (a rotated conic)', () => {
+    expect(viewBoxOf({ zoom: 2, cx: 480, cy: 400 }, W, 300)).toEqual({ x: 240, y: 150, width: 480, height: 150 });
+  });
+
+  it('maps a screen point to map units through the zoomed viewBox and the letterboxing', () => {
+    const box = { x: 240, y: 120, width: 480, height: 240 };
+    // Drawn 960 x 480 on screen: 0.5 map units per pixel.
+    expect(clientToVirtual(box, { left: 10, top: 20, width: 960, height: 480 }, 10, 20)).toEqual([240, 120]);
+    expect(clientToVirtual(box, { left: 0, top: 0, width: 960, height: 480 }, 480, 240)).toEqual([480, 240]);
+    // A frame twice as tall as needed centres the map between 240px bars.
+    expect(clientToVirtual(box, { left: 0, top: 0, width: 960, height: 960 }, 0, 240)).toEqual([240, 120]);
+    expect(clientToVirtual(box, { left: 0, top: 0, width: 0, height: 0 }, 0, 0)).toBeNull();
   });
 });

@@ -6,8 +6,18 @@ import {
   DEFAULT_PROJECTION_ID,
   PROJECTIONS,
   PROJECTION_FAMILIES,
+  type PanelView,
+  MAX_ZOOM,
+  MIN_ZOOM,
+  ZOOM_STEP,
+  clampView,
+  clientToVirtual,
   codeFor,
   d3Snippet,
+  fullView,
+  panPanel,
+  viewBoxOf,
+  zoomPanel,
   distortionAt,
   exportProjectionSvg,
   invertPoint,
@@ -68,20 +78,31 @@ interface MapPanelProps {
   onRotate: (dLon: number, dLat: number) => void;
 }
 
-/** One rendered projection with drag-to-rotate and a cursor distortion readout. */
+/**
+ * One rendered projection with zoom buttons, drag-to-rotate (or drag-to-pan once a flat map is
+ * zoomed in) and a cursor distortion readout. Zoom is per panel and not shared in the link: two
+ * projections have different shapes, so one zoom window would not frame the same place in both.
+ */
 function MapPanel({ info, map, onRotate }: MapPanelProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const [readout, setReadout] = useState<string | null>(null);
+  const [view, setView] = useState<PanelView>(() => fullView(map.width, map.height));
+
+  const box = viewBoxOf(view, map.width, map.height);
+  const zoom = clampView(view, map.width, map.height).zoom;
+  const azimuthal = info.family === 'Azimuthal';
+  const zoomBy = (factor: number) => setView((v) => zoomPanel(v, factor, map.width, map.height));
 
   const toVirtual = (event: PointerEvent): [number, number] | null => {
     const rect = svgRef.current?.getBoundingClientRect();
-    if (!rect || rect.width === 0 || rect.height === 0) return null;
-    // preserveAspectRatio="xMidYMid meet": one uniform scale, centred.
-    const scale = Math.max(map.width / rect.width, map.height / rect.height);
-    const offsetX = (rect.width - map.width / scale) / 2;
-    const offsetY = (rect.height - map.height / scale) / 2;
-    return [(event.clientX - rect.left - offsetX) * scale, (event.clientY - rect.top - offsetY) * scale];
+    return rect ? clientToVirtual(box, rect, event.clientX, event.clientY) : null;
+  };
+
+  /** Virtual map units per screen pixel ("meet" scaling uses one uniform scale). */
+  const unitsPerPixel = (): number => {
+    const rect = svgRef.current?.getBoundingClientRect();
+    return rect && rect.width > 0 && rect.height > 0 ? Math.max(box.width / rect.width, box.height / rect.height) : 1;
   };
 
   const updateReadout = (event: PointerEvent) => {
@@ -109,13 +130,43 @@ function MapPanel({ info, map, onRotate }: MapPanelProps) {
       updateReadout(event);
       return;
     }
-    const rect = svgRef.current?.getBoundingClientRect();
-    const pxPerUnit = rect && rect.width > 0 ? rect.width / map.width : 1;
-    // Degrees per screen pixel at the projection's nominal scale.
-    const degPerPx = 180 / (Math.PI * map.projection.scale() * pxPerUnit);
-    onRotate(-(event.clientX - d.x) * degPerPx, info.family === 'Azimuthal' ? (event.clientY - d.y) * degPerPx : 0);
+    const units = unitsPerPixel();
+    const dx = event.clientX - d.x;
+    const dy = event.clientY - d.y;
     drag.current = { x: event.clientX, y: event.clientY };
+    move(dx * units, dy * units);
   };
+
+  /**
+   * Moves the map by (dx, dy) virtual units, the way a drag of that size would. Sideways always
+   * turns the globe, so east–west panning never hits an edge and the middle of the map stays its
+   * least distorted part. Up and down spins an azimuthal globe too; on a flat map, where turning
+   * north–south would make an oblique projection instead, it scrolls the zoomed-in view.
+   */
+  const move = (dx: number, dy: number) => {
+    const degPerUnit = 180 / (Math.PI * map.projection.scale());
+    onRotate(-dx * degPerUnit, azimuthal ? dy * degPerUnit : 0);
+    if (!azimuthal && zoom > MIN_ZOOM) setView((v) => panPanel(v, 0, -dy, map.width, map.height));
+  };
+
+  const handleKeyDown = (event: KeyboardEvent) => {
+    const step = box.width / 10;
+    if (event.key === 'ArrowLeft') move(step, 0);
+    else if (event.key === 'ArrowRight') move(-step, 0);
+    else if (event.key === 'ArrowUp') move(0, step);
+    else if (event.key === 'ArrowDown') move(0, -step);
+    else if (event.key === '+' || event.key === '=') zoomBy(ZOOM_STEP);
+    else if (event.key === '-' || event.key === '_') zoomBy(1 / ZOOM_STEP);
+    else if (event.key === '0') setView(fullView(map.width, map.height));
+    else return;
+    event.preventDefault();
+  };
+
+  const hint = azimuthal
+    ? 'Drag to spin the globe. Hover to read the distortion at any point.'
+    : zoom > MIN_ZOOM
+      ? 'Drag to move around the zoomed map. Hover to read the distortion at any point.'
+      : 'Drag sideways to change the central meridian. Hover to read the distortion at any point.';
 
   return (
     <figure class="proj-panel">
@@ -124,14 +175,34 @@ function MapPanel({ info, map, onRotate }: MapPanelProps) {
         <span class="proj-badge" title="What this projection keeps true">
           {info.preserves.split(' — ')[0]}
         </span>
+        <span class="tool-bar__spacer" />
+        <span class="tool-bar__group" role="group" aria-label={`Zoom the ${info.name} map`}>
+          <button type="button" class="btn" onClick={() => zoomBy(1 / ZOOM_STEP)} disabled={zoom <= MIN_ZOOM} title="Zoom out (−)">
+            <span aria-hidden="true">−</span>
+            <span class="sr-only">Zoom out</span>
+          </button>
+          <span class="field__hint tnum proj-zoom" title="Zoom relative to the whole map" aria-live="polite">
+            {Math.round(zoom * 100)}%
+          </span>
+          <button type="button" class="btn" onClick={() => zoomBy(ZOOM_STEP)} disabled={zoom >= MAX_ZOOM} title="Zoom in (+)">
+            <span aria-hidden="true">+</span>
+            <span class="sr-only">Zoom in</span>
+          </button>
+          <button type="button" class="btn" onClick={() => setView(fullView(map.width, map.height))} disabled={zoom <= MIN_ZOOM} title="Show the whole map (0)">
+            Fit
+          </button>
+        </span>
       </figcaption>
       <svg
         ref={svgRef}
         class="proj-map"
-        viewBox={`0 0 ${map.width} ${map.height}`}
+        viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`}
+        // Lower case on purpose: Preact sets SVG attributes verbatim, and "tabIndex" is ignored there.
+        tabindex={0}
+        onKeyDown={handleKeyDown}
         preserveAspectRatio="xMidYMid meet"
         role="img"
-        aria-label={`World map in the ${info.name} projection`}
+        aria-label={`World map in the ${info.name} projection. Arrow keys move the map, plus and minus zoom, 0 shows the whole map.`}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={() => (drag.current = null)}
@@ -148,7 +219,7 @@ function MapPanel({ info, map, onRotate }: MapPanelProps) {
         <path class="proj-outline" d={map.sphere} />
       </svg>
       <span class="field__hint tnum proj-readout" aria-live="off">
-        {readout ?? (info.family === 'Azimuthal' ? 'Drag to spin the globe. Hover to read the distortion at any point.' : 'Drag sideways to change the central meridian. Hover to read the distortion at any point.')}
+        {readout ?? hint}
       </span>
     </figure>
   );
@@ -164,6 +235,7 @@ export default function MapProjectionExplorer() {
   const [land, setLand] = useState<Land | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [resetCount, setResetCount] = useState(0);
   const { isDragActive, dropHandlers } = useTextFileDrop(setOverlayText);
 
   const info = projectionById(projectionId) ?? defaultProjection();
@@ -219,6 +291,7 @@ export default function MapProjectionExplorer() {
     setCentre(defaultProjection().defaultCentre);
     setLayers(DEFAULT_LAYERS);
     setOverlayText('');
+    setResetCount((n) => n + 1);
   };
 
   const loadExampleData = () => {
@@ -301,8 +374,13 @@ export default function MapProjectionExplorer() {
       <ErrorMessage message={loadError} />
 
       <div class={`proj-maps${compareInfo ? ' proj-maps--compare' : ''}`}>
-        {primary ? <MapPanel info={info} map={primary} onRotate={rotate} /> : <p class="field__hint proj-loading">Loading the world outline…</p>}
-        {compareInfo && secondary && <MapPanel info={compareInfo} map={secondary} onRotate={rotate} />}
+        {/* Keyed so a new projection, or Reset, starts unzoomed. */}
+        {primary ? (
+          <MapPanel key={`${info.id}:${resetCount}`} info={info} map={primary} onRotate={rotate} />
+        ) : (
+          <p class="field__hint proj-loading">Loading the world outline…</p>
+        )}
+        {compareInfo && secondary && <MapPanel key={`${compareInfo.id}:${resetCount}`} info={compareInfo} map={secondary} onRotate={rotate} />}
       </div>
 
       <div class="proj-controls">
@@ -457,6 +535,10 @@ export default function MapProjectionExplorer() {
           border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface);
         }
         .proj-map:active { cursor: grabbing; }
+        .proj-map:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+        /* Zooming narrows the viewBox; keep lines the same width on screen at every zoom. */
+        .proj-map path { vector-effect: non-scaling-stroke; }
+        .proj-zoom { min-width: 5ch; text-align: center; }
         .proj-loading { min-height: 20rem; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--border); border-radius: var(--radius-lg); }
         /* The globe is set off from the frame (--surface) by a slightly different tone (--bg). */
         .proj-sphere { fill: var(--bg); }

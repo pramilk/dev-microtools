@@ -511,6 +511,65 @@ export function invertPoint(projection: GeoProjection, x: number, y: number): [n
 }
 
 // ---------------------------------------------------------------------------------------------
+// Zoom. Zooming only narrows the SVG viewBox: the projection, and so the distortion readout,
+// stays at its nominal scale.
+// ---------------------------------------------------------------------------------------------
+
+export const MIN_ZOOM = 1;
+export const MAX_ZOOM = 16;
+export const ZOOM_STEP = 2;
+
+/** A zoom level and the virtual map point shown at the middle of the panel. */
+export interface PanelView {
+  zoom: number;
+  cx: number;
+  cy: number;
+}
+
+export interface ViewBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export const fullView = (width: number, height: number): PanelView => ({ zoom: MIN_ZOOM, cx: width / 2, cy: height / 2 });
+
+const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
+
+/** Keeps the zoom in range and the visible window inside the map. */
+export function clampView(view: PanelView, width: number, height: number): PanelView {
+  const zoom = clamp(Number.isFinite(view.zoom) ? view.zoom : MIN_ZOOM, MIN_ZOOM, MAX_ZOOM);
+  const halfW = width / zoom / 2;
+  const halfH = height / zoom / 2;
+  return { zoom, cx: clamp(view.cx, halfW, width - halfW), cy: clamp(view.cy, halfH, height - halfH) };
+}
+
+export function viewBoxOf(view: PanelView, width: number, height: number): ViewBox {
+  const { zoom, cx, cy } = clampView(view, width, height);
+  const w = width / zoom;
+  const h = height / zoom;
+  return { x: cx - w / 2, y: cy - h / 2, width: w, height: h };
+}
+
+/** Zooms by `factor` about the middle of the current view. */
+export const zoomPanel = (view: PanelView, factor: number, width: number, height: number): PanelView =>
+  clampView({ ...view, zoom: view.zoom * factor }, width, height);
+
+/** Moves the view by (dx, dy) virtual units. */
+export const panPanel = (view: PanelView, dx: number, dy: number, width: number, height: number): PanelView =>
+  clampView({ ...view, cx: view.cx + dx, cy: view.cy + dy }, width, height);
+
+/** Virtual map coordinates under a client point, for an SVG drawn with preserveAspectRatio "meet". */
+export function clientToVirtual(box: ViewBox, rect: { left: number; top: number; width: number; height: number }, clientX: number, clientY: number): [number, number] | null {
+  if (rect.width === 0 || rect.height === 0) return null;
+  const scale = Math.max(box.width / rect.width, box.height / rect.height);
+  const offsetX = (rect.width - box.width / scale) / 2;
+  const offsetY = (rect.height - box.height / scale) / 2;
+  return [box.x + (clientX - rect.left - offsetX) * scale, box.y + (clientY - rect.top - offsetY) * scale];
+}
+
+// ---------------------------------------------------------------------------------------------
 // Export
 // ---------------------------------------------------------------------------------------------
 

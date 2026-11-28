@@ -94,6 +94,33 @@ describe('<MapProjectionExplorer />', () => {
     expect(screen.getByRole('button', { name: /copy link/i })).toBeInTheDocument();
   });
 
+  it('the zoom buttons and keys narrow the map view, and Fit or a new projection shows it all again', async () => {
+    render(<MapProjectionExplorer />);
+    const map = await firstMap();
+    const whole = map.getAttribute('viewBox');
+    const zoom = within(screen.getByRole('group', { name: 'Zoom the Equal Earth map' }));
+    expect(zoom.getByText('100%')).toBeInTheDocument();
+    expect(zoom.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
+    expect(zoom.getByRole('button', { name: 'Fit' })).toBeDisabled();
+
+    fireEvent.click(zoom.getByRole('button', { name: 'Zoom in' }));
+    expect(zoom.getByText('200%')).toBeInTheDocument();
+    const [, , w2] = (map.getAttribute('viewBox') ?? '').split(' ').map(Number);
+    const [, , w1] = (whole ?? '').split(' ').map(Number);
+    expect(w2).toBeCloseTo((w1 ?? 0) / 2);
+
+    fireEvent.keyDown(map, { key: '+' });
+    expect(zoom.getByText('400%')).toBeInTheDocument();
+    fireEvent.keyDown(map, { key: '-' });
+    expect(zoom.getByText('200%')).toBeInTheDocument();
+    fireEvent.click(zoom.getByRole('button', { name: 'Fit' }));
+    expect(map.getAttribute('viewBox')).toBe(whole);
+
+    fireEvent.click(zoom.getByRole('button', { name: 'Zoom in' }));
+    fireEvent.change(screen.getByLabelText('Projection'), { target: { value: 'robinson' } });
+    expect(within(screen.getByRole('group', { name: 'Zoom the Robinson map' })).getByText('100%')).toBeInTheDocument();
+  });
+
   it('Reset returns to the defaults', async () => {
     render(<MapProjectionExplorer />);
     await firstMap();
