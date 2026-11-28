@@ -146,6 +146,21 @@ describe('<QrLinkChecker />', () => {
     expect(glance).toHaveTextContent('does not prove the site is safe');
   });
 
+  it('shows where the code goes, as text and not as a link', () => {
+    render(<QrLinkChecker />);
+    const glance = () => screen.getByRole('group', { name: 'Result at a glance' });
+    typeInto(contents(), 'https://qrco.de/bgK4mP?utm_source=poster');
+    expect(glance()).toHaveTextContent('Goes first toqrco.dehttps://qrco.de/bgK4mP?utm_source=poster');
+    expect(glance()).toHaveTextContent('final page is not in the code');
+    expect(glance().querySelector('a')).toBeNull();
+    typeInto(contents(), 'https://paypal.com@evil.example/login');
+    expect(glance().querySelector('.qlc-dest__domain')).toHaveTextContent('evil.example');
+    typeInto(contents(), 'https://example.com/go?url=https://other.example.net/page');
+    expect(glance()).toHaveTextContent('Then forwards tohttps://other.example.net/page');
+    typeInto(contents(), 'WIFI:T:WPA;S:Cafe;P:hunter2;;');
+    expect(glance()).not.toHaveTextContent('hunter2');
+  });
+
   it('offers a copy button for the decoded contents, disabled when empty', async () => {
     render(<QrLinkChecker />);
     expect(screen.getByRole('button', { name: /copy contents/i })).toBeDisabled();

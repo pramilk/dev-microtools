@@ -4,6 +4,7 @@ import {
   compareToIntended,
   overallSignal,
   type Finding,
+  type QrAnalysis,
   type IntendedMatch,
   type Severity,
   type SignalLevel,
@@ -94,6 +95,40 @@ function FindingRow({ item }: { item: Finding }) {
         <p class="qlc-finding__detail">{item.detail}</p>
       </div>
     </li>
+  );
+}
+
+/**
+ * Where the code leads, in plain sight. Deliberately text, never a link: nobody should open an
+ * address from the tool that is warning them about it.
+ */
+function Destination({ analysis, content }: { analysis: QrAnalysis; content: string }) {
+  const { url, embedded, verdict, kind } = analysis;
+  if (!url) {
+    // Passwords and payment details stay out of this large display.
+    if (SECRET_KINDS.has(kind)) return null;
+    return (
+      <div class="qlc-dest">
+        <p class="qlc-dest__title">The code holds</p>
+        <p class="qlc-dest__full">{content.trim()}</p>
+      </div>
+    );
+  }
+  return (
+    <div class="qlc-dest">
+      <p class="qlc-dest__title">{verdict === 'indirect' ? 'Goes first to' : 'Goes to'}</p>
+      <p class="qlc-dest__domain">{url.registrableDomain}</p>
+      <p class="qlc-dest__full">{url.href.replace(/^\/\//, '')}</p>
+      {url.displayHost !== url.host && <p class="qlc-dest__note">Your browser may display this host as {url.displayHost}.</p>}
+      {embedded ? (
+        <>
+          <p class="qlc-dest__title">Then forwards to</p>
+          <p class="qlc-dest__full">{embedded.url}</p>
+        </>
+      ) : (
+        verdict === 'indirect' && <p class="qlc-dest__note">The final page is not in the code, so it cannot be shown.</p>
+      )}
+    </div>
   );
 }
 
@@ -255,12 +290,10 @@ export default function QrLinkChecker() {
               <svg class="qlc-signal__icon" viewBox="0 0 48 48" aria-hidden="true">
                 {SIGNAL_SHAPE[signal.level]}
               </svg>
-              <div>
+              <div class="qlc-signal__body">
                 <p class="qlc-signal__label">{signal.label}</p>
-                <p class="qlc-signal__detail">
-                  {analysis.url ? 'Details are below.' : 'See what it holds below.'}
-                  {signal.level === 'ok' && ' This does not prove the site is safe.'}
-                </p>
+                <Destination analysis={analysis} content={content} />
+                {signal.level === 'ok' && <p class="qlc-signal__detail">This does not prove the site is safe.</p>}
               </div>
             </div>
           )}
@@ -384,7 +417,14 @@ export default function QrLinkChecker() {
         .qlc-signal--neutral { color: var(--text-muted); }
         .qlc-signal__icon { width: 4.5rem; height: 4.5rem; flex: none; fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
         .qlc-signal__label { margin: 0; font-size: var(--text-lg); font-weight: 700; }
-        .qlc-signal__detail { margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--text); }
+        .qlc-signal__detail { margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--text); }
+        .qlc-signal__body { min-width: 0; flex: 1; }
+        .qlc-dest { margin-top: var(--space-2); color: var(--text); }
+        .qlc-dest p { margin: 0; }
+        .qlc-dest__title { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); margin-top: var(--space-2) !important; }
+        .qlc-dest__domain { font-family: var(--font-mono); font-size: var(--text-xl, 1.5rem); font-weight: 700; overflow-wrap: anywhere; }
+        .qlc-dest__full { font-family: var(--font-mono); font-size: var(--text-sm); overflow-wrap: anywhere; max-height: 5rem; overflow-y: auto; }
+        .qlc-dest__note { font-size: var(--text-sm); color: var(--text-muted); }
         .qlc-result { display: flex; flex-direction: column; gap: var(--space-3); }
         .qlc-verdict { align-items: flex-start; }
         .qlc-verdict__headline { margin: 0; font-weight: 700; font-size: var(--text-base); }
