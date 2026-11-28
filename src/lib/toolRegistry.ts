@@ -101,6 +101,8 @@ import DistanceBearingCalculator from '../islands/DistanceBearingCalculator';
 import ChoroplethMapMaker from '../islands/ChoroplethMapMaker';
 import CountrySizeComparison from '../islands/CountrySizeComparison';
 import PhotoLocationMap from '../islands/PhotoLocationMap';
+import AntipodeMap from '../islands/AntipodeMap';
+import DayNightSunMap from '../islands/DayNightSunMap';
 
 /**
  * Maps a content-collection slug to the island that renders that tool.
@@ -211,6 +213,8 @@ const REGISTRY: Record<string, FunctionComponent> = {
   'choropleth-map-maker': ChoroplethMapMaker,
   'country-size-comparison': CountrySizeComparison,
   'photo-location-map': PhotoLocationMap,
+  'antipode-map': AntipodeMap,
+  'day-night-map': DayNightSunMap,
 };
 
 /**

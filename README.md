@@ -175,6 +175,8 @@ tools, the three CSS generators).
 | [Choropleth Map Maker](https://devmicrotools.com/choropleth-map-maker/) | Turn a CSV of countries and values into a colour-coded world map, then download it as SVG or PNG. |
 | [Country Size Comparison](https://devmicrotools.com/country-size-comparison/) | Drag countries across a Mercator map to see how big they really are, and how each map projection distorts their size. |
 | [Photo Location Map](https://devmicrotools.com/photo-location-map/) | Pick a folder of photos to see where each was taken on a map, from their GPS metadata. Nothing is uploaded. |
+| [Antipode Map](https://devmicrotools.com/antipode-map/) | Find what is on the exact opposite side of the world from you, on two globes and a map. |
+| [Day and Night Map & Sun Times](https://devmicrotools.com/day-night-map/) | Live day and night world map with sunrise, sunset, twilight and the Sun's path for any place and date. |
 
 ### CSS
 

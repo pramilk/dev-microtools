@@ -149,3 +149,85 @@ test.describe('Photo Location Map', () => {
     expect(thirdParty(foreign)).toEqual([]);
   });
 });
+
+test.describe('Antipode Map', () => {
+  test('names the far side, follows a click on the map and makes no request anywhere', async ({ page }) => {
+    const foreign = watchForeign(page);
+    await gotoTool(page, 'antipode-map');
+    const tool = widget(page);
+    await expect(tool.getByText(/The other side of the world from Madrid, Spain is in New Zealand/)).toBeVisible({ timeout: 10_000 });
+
+    const input = tool.getByLabel('Where are you?');
+    const map = tool.getByRole('img', { name: /every land mass/i });
+    await map.scrollIntoViewIfNeeded();
+    const box = await map.boundingBox();
+    if (!box) throw new Error('map has no box');
+    await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.25);
+    await expect(input).toHaveValue(/^4\d\.\d{4}, -?\d\.\d{4}$/);
+    expect(thirdParty(foreign)).toEqual([]);
+  });
+
+  test('zooms with the wheel and pans by dragging without picking a point', async ({ page }) => {
+    await gotoTool(page, 'antipode-map');
+    const tool = widget(page);
+    await expect(tool.locator('.antipode-flipped')).toBeAttached({ timeout: 10_000 });
+    const input = tool.getByLabel('Where are you?');
+    const views = [
+      { map: tool.getByRole('img', { name: /every land mass/i }), controls: tool.getByRole('group', { name: 'Zoom the world map' }) },
+      { map: tool.getByRole('img', { name: /globe centred on madrid/i }), controls: tool.getByRole('group', { name: /zoom globe centred on madrid/i }) },
+    ];
+    for (const { map, controls } of views) {
+      await map.scrollIntoViewIfNeeded();
+      const box = await map.boundingBox();
+      if (!box) throw new Error('map has no box');
+      const cx = box.x + box.width / 2;
+      const cy = box.y + box.height / 2;
+      await page.mouse.move(cx, cy);
+      const scrolled = await page.evaluate(() => window.scrollY);
+      await page.mouse.wheel(0, -400);
+      await expect(controls.getByRole('button', { name: 'Reset' })).toBeEnabled();
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+      const picture = async () => (await map.getAttribute('viewBox')) + (await map.innerHTML());
+      const before = await picture();
+      await page.mouse.down();
+      await page.mouse.move(cx + 60, cy + 30, { steps: 5 });
+      await page.mouse.up();
+      await expect.poll(picture).not.toBe(before);
+      await expect(input).toHaveValue('Madrid, Spain');
+    }
+  });
+
+  test('uses the browser location when allowed', async ({ page, context }) => {
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 31.23, longitude: 121.47 });
+    await gotoTool(page, 'antipode-map');
+    const tool = widget(page);
+    await tool.getByRole('button', { name: /use my location/i }).click();
+    await expect(tool.getByText(/is in Argentina/)).toBeVisible({ timeout: 10_000 });
+  });
+});
+
+test.describe('Day and Night Map', () => {
+  test('shows the example sun times, moves with the slider and downloads a PNG', async ({ page }) => {
+    const foreign = watchForeign(page);
+    await gotoTool(page, 'day-night-map');
+    const tool = widget(page);
+    await tool.getByRole('button', { name: /load example/i }).click();
+    const times = tool.getByLabel('Sun times');
+    await expect(times).toContainText('04:43');
+    await expect(times).toContainText('21:22');
+    await expect(tool.locator('.sun-land')).toBeAttached({ timeout: 10_000 });
+    await expect(tool.locator('.sun-night')).toHaveCount(4);
+
+    const night = await tool.locator('.sun-night').first().getAttribute('d');
+    await tool.getByLabel('Time of day').fill('0');
+    await expect(tool.getByText(/At 00:00 on 21 June 2026/)).toBeVisible();
+    await expect(tool.locator('.sun-night').first()).not.toHaveAttribute('d', night ?? '');
+
+    const download = page.waitForEvent('download');
+    await tool.getByRole('button', { name: 'PNG' }).click();
+    expect((await download).suggestedFilename()).toBe('day-night-map.png');
+    await expect(tool.getByRole('alert')).not.toBeAttached();
+    expect(thirdParty(foreign)).toEqual([]);
+  });
+});

@@ -112,6 +112,8 @@ export const TOOL_ICONS: Record<string, string> = {
   'choropleth-map-maker': 'CHO',
   'country-size-comparison': 'SIZ',
   'photo-location-map': 'PIN',
+  'antipode-map': 'ANT',
+  'day-night-map': 'SUN',
 };
 
 export const DEFAULT_TOOL_ICON = '▪';

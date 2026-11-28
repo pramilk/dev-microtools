@@ -101,6 +101,8 @@ import DistanceBearingCalculator from '../islands/DistanceBearingCalculator';
 import ChoroplethMapMaker from '../islands/ChoroplethMapMaker';
 import CountrySizeComparison from '../islands/CountrySizeComparison';
 import PhotoLocationMap from '../islands/PhotoLocationMap';
+import AntipodeMap from '../islands/AntipodeMap';
+import DayNightSunMap from '../islands/DayNightSunMap';
 
 interface Props {
   slug: string;
@@ -225,3 +227,5 @@ if (!registeredSlugs().includes(slug)) {
 {slug === 'choropleth-map-maker' && <ChoroplethMapMaker client:load />}
 {slug === 'country-size-comparison' && <CountrySizeComparison client:load />}
 {slug === 'photo-location-map' && <PhotoLocationMap client:load />}
+{slug === 'antipode-map' && <AntipodeMap client:load />}
+{slug === 'day-night-map' && <DayNightSunMap client:load />}
