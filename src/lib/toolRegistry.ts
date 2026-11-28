@@ -100,6 +100,7 @@ import CoordinateConverter from '../islands/CoordinateConverter';
 import DistanceBearingCalculator from '../islands/DistanceBearingCalculator';
 import ChoroplethMapMaker from '../islands/ChoroplethMapMaker';
 import CountrySizeComparison from '../islands/CountrySizeComparison';
+import PhotoLocationMap from '../islands/PhotoLocationMap';
 
 /**
  * Maps a content-collection slug to the island that renders that tool.
@@ -209,6 +210,7 @@ const REGISTRY: Record<string, FunctionComponent> = {
   'distance-bearing-calculator': DistanceBearingCalculator,
   'choropleth-map-maker': ChoroplethMapMaker,
   'country-size-comparison': CountrySizeComparison,
+  'photo-location-map': PhotoLocationMap,
 };
 
 /**

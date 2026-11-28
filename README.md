@@ -174,6 +174,7 @@ tools, the three CSS generators).
 | [Distance & Bearing Calculator](https://devmicrotools.com/distance-bearing-calculator/) | Measure distance and bearing between coordinates, see the great-circle route on a map, and find a destination point. |
 | [Choropleth Map Maker](https://devmicrotools.com/choropleth-map-maker/) | Turn a CSV of countries and values into a colour-coded world map, then download it as SVG or PNG. |
 | [Country Size Comparison](https://devmicrotools.com/country-size-comparison/) | Drag countries across a Mercator map to see how big they really are, and how each map projection distorts their size. |
+| [Photo Location Map](https://devmicrotools.com/photo-location-map/) | Pick a folder of photos to see where each was taken on a map, from their GPS metadata. Nothing is uploaded. |
 
 ### CSS
 

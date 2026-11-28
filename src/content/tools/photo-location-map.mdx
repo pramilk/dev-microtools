@@ -1,0 +1,89 @@
+---
+title: Photo Location Map
+headline: Photo Location Map — See Where Your Photos Were Taken
+description: Pick a folder of photos to see where each one was taken on a map, from its GPS metadata. Reads JPEG, HEIC, PNG, WebP and RAW. Nothing is uploaded.
+summary: Pick a folder of photos to see where each was taken on a map, from their GPS metadata. Nothing is uploaded.
+category: Maps
+order: 92
+updated: 2026-11-28
+whatIsIt: >-
+  Most phones and many cameras record where every photo was taken, as GPS coordinates hidden in
+  the file's EXIF metadata along with the time and the camera model. This tool reads that metadata
+  from a whole folder of photos at once and puts each picture on a map. Choose or drop a folder —
+  subfolders are included — and it checks every JPEG, HEIC and HEIF from iPhones, AVIF, PNG, WebP,
+  TIFF, DNG and the TIFF-based camera raw formats such as CR2, NEF and ARW. Only the few kilobytes of
+  metadata at the start of each file are read, so thousands of photos take seconds, and nothing is
+  uploaded: the files never leave your device. Click a dot to see the photo with its date, time,
+  coordinates, altitude and camera; join the photos in the order they were taken to see the route of a
+  trip; and export the locations as GeoJSON, KML, GPX or CSV for Google Earth, a GPS app or a GIS. It is
+  also a quick privacy check, showing exactly which of your photos would reveal where you were if you
+  shared the original files.
+useCases:
+  - Seeing where all the photos from a holiday or road trip were taken, and the route between them.
+  - Checking which photos in a folder carry GPS coordinates before sharing or publishing the original files.
+  - Finding photos taken at a particular place when the folder is only sorted by date.
+  - Exporting photo locations as a GPX or KML track for Google Earth, a hiking app or a travel blog map.
+  - Getting the coordinates of a field-survey, inspection or property photo for a report.
+howTo:
+  - Press Choose a folder and pick the folder your photos are in, or drop the folder onto the page. Choose photos picks individual files instead; Load example shows a sample trip.
+  - Wait for the scan; the progress bar shows how many photos have a location so far, and Stop ends it early.
+  - Click a dot on the map, or a photo in the list, to see it with its date, coordinates, altitude and camera. Use Previous and Next to step through in time order.
+  - Turn Connect in time order on or off to show the route of the trip.
+  - Export the locations as GeoJSON, KML, GPX or CSV, and open "without a location" to see which photos had no GPS data and why.
+example:
+  label: The built-in example, a made-up three-day trip along Iceland's south coast with nine geotagged photos at real places.
+  input: "Folder: Example — Iceland ring road (10 photos: nine iPhone HEIC photos with a location, one PNG screenshot without)."
+  output: >-
+    9 of 10 photos have a location, taken from 1 Jun 2024, 10:12 to 3 Jun 2024, 11:15. The map shows a dot at
+    each place, from Hallgrímskirkja in Reykjavík past Gullfoss and Skógafoss to Jökulsárlón, joined in time
+    order: 379.34 km between photos as the crow flies. The PNG is listed under "without a location" with the
+    reason "No EXIF metadata".
+  note: Your own photos are read the same way, on your device; the example uses no real image files.
+faq:
+  - q: Are my photos uploaded anywhere?
+    a: >-
+      No. The tool runs entirely in your browser. It reads only the metadata section of each file from your
+      disk, and nothing is sent over the network — there are no map tiles either, because downloading tiles
+      would tell a server where your photos were taken. Closing the tab forgets everything.
+  - q: Why do some photos have no location?
+    a: >-
+      Location must have been switched on in the camera app when the photo was taken, and many apps strip it
+      when they save or share: screenshots, images saved from WhatsApp, Facebook, Instagram or X, edited
+      exports, and photos sent by email "at actual size" off. Cameras without GPS record no location at all,
+      and some write 0, 0 when they had no satellite fix. Each photo without a location is listed with the
+      reason.
+  - q: Which file types are supported?
+    a: >-
+      JPEG, HEIC and HEIF (the iPhone default), AVIF, PNG, WebP, TIFF, DNG and TIFF-based raw files such as
+      Canon CR2, Nikon NEF, Sony ARW, Olympus ORF, Panasonic RW2 and Pentax PEF. Canon CR3 and Fujifilm RAF
+      use other containers and are not read yet. Videos are skipped.
+  - q: Why does the preview look small or blurry for some photos?
+    a: >-
+      Browsers other than Safari cannot display HEIC or raw files, so for those the tool shows the small
+      thumbnail the camera stored inside the metadata instead. JPEG, PNG and WebP photos are shown in full.
+  - q: Is the time shown in my time zone?
+    a: >-
+      It is the time the camera recorded, which is normally the local time where the photo was taken. When the
+      camera also recorded its UTC offset, as recent phones do, the offset is shown next to the time. Photos
+      with only a GPS timestamp show it in UTC.
+related:
+  - geojson-viewer
+  - distance-bearing-calculator
+  - image-compressor
+---
+
+## What is in a photo's metadata
+
+Alongside the image, a photo file carries an EXIF block: the camera make and model, the exposure
+settings, the date and time, and — when location services were on — a GPS section with latitude,
+longitude, altitude and a satellite timestamp. Phones write this automatically. The same block is what
+gives away a home address when an original photo is posted online, which is why most social networks
+remove it on upload, and why it is worth checking your own photos before sharing the originals.
+
+## How it reads thousands of photos quickly
+
+The tool never decodes the images. For each file it reads the first bytes to identify the format, then
+follows the structure to the metadata: the APP1 segment of a JPEG, the Exif item listed in the `meta`
+box of a HEIC file, the `eXIf` chunk of a PNG, the `EXIF` chunk of a WebP, or the TIFF directories of a
+raw file. That is usually well under 100 KB per photo however large the image, and eight files are read
+at a time.

@@ -100,6 +100,7 @@ import CoordinateConverter from '../islands/CoordinateConverter';
 import DistanceBearingCalculator from '../islands/DistanceBearingCalculator';
 import ChoroplethMapMaker from '../islands/ChoroplethMapMaker';
 import CountrySizeComparison from '../islands/CountrySizeComparison';
+import PhotoLocationMap from '../islands/PhotoLocationMap';
 
 interface Props {
   slug: string;
@@ -223,3 +224,4 @@ if (!registeredSlugs().includes(slug)) {
 {slug === 'distance-bearing-calculator' && <DistanceBearingCalculator client:load />}
 {slug === 'choropleth-map-maker' && <ChoroplethMapMaker client:load />}
 {slug === 'country-size-comparison' && <CountrySizeComparison client:load />}
+{slug === 'photo-location-map' && <PhotoLocationMap client:load />}

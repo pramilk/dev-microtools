@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { gotoTool, widget, expectCopies } from './support/toolPage';
+import { geotaggedJpeg } from '../src/lib/tools/photoFixtures';
 
 // Smoke tests for the four map tools added together: hydration, the lazily loaded data
 // (proj4, country outlines), real pointer interaction, and no requests to other origins.
@@ -124,6 +125,27 @@ test.describe('Country Size Comparison', () => {
     await page.mouse.move(startX, mapBox.y + mapBox.height * 0.12, { steps: 12 });
     await page.mouse.up();
     await expect.poll(async () => Number(/Drawn here×([\d.]+)/.exec((await greenland.textContent()) ?? '')?.[1] ?? 0)).toBeGreaterThan(3);
+    expect(thirdParty(foreign)).toEqual([]);
+  });
+});
+
+test.describe('Photo Location Map', () => {
+  test('reads geotagged photos, maps them, previews one and makes no request anywhere', async ({ page }) => {
+    const foreign = watchForeign(page);
+    await gotoTool(page, 'photo-location-map');
+    const tool = widget(page);
+    await tool.getByLabel('Photos', { exact: true }).setInputFiles([
+      { name: 'eiffel.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(geotaggedJpeg(48.8584, 2.2945, '2024:05:02 10:00:00')) },
+      { name: 'bigben.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(geotaggedJpeg(51.5007, -0.1246, '2024:05:01 09:00:00')) },
+    ]);
+    await expect(tool.getByLabel('Summary')).toContainText('2 of 2 photos have a location');
+    await expect(tool.locator('.geo-map__svg path.geo-point')).toHaveCount(2);
+
+    await tool.getByRole('button', { name: 'bigben.jpg' }).click();
+    const card = tool.getByRole('region', { name: 'Selected photo' });
+    await expect(card).toContainText('51.500700, -0.124600');
+    // A JPEG is previewed as itself, through an object URL (no network).
+    await expect(card.locator('img.photo-preview')).toHaveAttribute('src', /^blob:/);
     expect(thirdParty(foreign)).toEqual([]);
   });
 });

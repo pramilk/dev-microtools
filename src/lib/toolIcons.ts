@@ -111,6 +111,7 @@ export const TOOL_ICONS: Record<string, string> = {
   'distance-bearing-calculator': 'DST',
   'choropleth-map-maker': 'CHO',
   'country-size-comparison': 'SIZ',
+  'photo-location-map': 'PIN',
 };
 
 export const DEFAULT_TOOL_ICON = '▪';
