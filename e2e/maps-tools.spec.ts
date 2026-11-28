@@ -242,6 +242,22 @@ test.describe('Solar Eclipse Map', () => {
     await expect(tool.getByLabel('Local circumstances')).toContainText(/Totality13:4\d/);
     await expect(tool.locator('.ecl-band')).toHaveAttribute('d', /M.+Z/);
     await expect(tool.locator('.ecl-zone')).toHaveCount(5);
+    await expect(tool.locator('.ecl-equator')).toBeAttached();
+    await expect(tool.locator('.ecl-map-sun')).toBeVisible();
+    await expect(tool.locator('.ecl-map-moon')).toBeVisible();
+
+    await tool.getByRole('combobox', { name: 'Map projection' }).selectOption('orthographic');
+    await expect(tool.locator('.ecl-band')).toHaveAttribute('d', /M.+Z/);
+    await tool.locator('.ecl-map').scrollIntoViewIfNeeded();
+    const before = await tool.locator('.ecl-land').getAttribute('d');
+    const globe = await tool.locator('.ecl-map').boundingBox();
+    if (!globe) throw new Error('no map');
+    await page.mouse.move(globe.x + globe.width / 2, globe.y + globe.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(globe.x + globe.width / 2 + 90, globe.y + globe.height / 2, { steps: 5 });
+    await page.mouse.up();
+    await expect(tool.locator('.ecl-land')).not.toHaveAttribute('d', before ?? '');
+    await tool.getByRole('combobox', { name: 'Map projection' }).selectOption('natural-earth');
 
     await tool.getByLabel('Time relative to greatest eclipse, minutes').fill('0');
     await expect(tool.locator('.ecl-umbra')).toBeAttached();
@@ -251,6 +267,26 @@ test.describe('Solar Eclipse Map', () => {
     expect((await download).suggestedFilename()).toBe('solar-eclipse-2024-04-08.png');
     await expect(tool.getByRole('alert')).not.toBeAttached();
     expect(thirdParty(foreign)).toEqual([]);
+  });
+
+  test('offers a compact city list, then shows lunar eclipses and the list for the place', async ({ page }) => {
+    await gotoTool(page, 'solar-eclipse-map');
+    const tool = widget(page);
+    await expect(tool.getByLabel('Eclipse', { exact: true })).not.toHaveValue('', { timeout: 20_000 });
+
+    await tool.getByLabel('Your place (optional)').click();
+    const list = tool.getByRole('listbox', { name: 'City suggestions' });
+    await expect(list).toBeVisible();
+    expect((await list.boundingBox())?.height).toBeLessThan(260);
+    await tool.getByLabel('Your place (optional)').fill('lond');
+    await list.getByRole('option', { name: 'London, United Kingdom' }).click();
+    await expect(list).toBeHidden();
+
+    await tool.getByLabel('Eclipse type').selectOption('lunar');
+    await expect(tool.getByLabel('Eclipse facts')).toContainText('lunar eclipse');
+    await expect(tool.locator('.ecl-lunar')).toBeVisible();
+    await expect(tool.getByRole('table', { name: 'Coming up' }).locator('tbody tr')).toHaveCount(10, { timeout: 20_000 });
+    await expect(tool.getByRole('table', { name: 'Recent past' }).locator('tbody tr')).toHaveCount(5);
   });
 });
 

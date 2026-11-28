@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { countryAt, nearestLand } from './antipode';
 import { WORLD_COUNTRIES } from './data/worldCountries110m';
-import { CITIES, findCity, foldName, guessZone, nearestCity, resolvePlace } from './places';
+import { CITIES, findCity, foldName, guessZone, nearestCity, resolvePlace, suggestCities } from './places';
 import { isValidTimeZone } from './timeZone';
 
 describe('the city list', () => {
@@ -65,5 +65,23 @@ describe('guessZone', () => {
     expect(guessZone({ lat: -50, lon: 75 })).toEqual({ zone: 'Etc/GMT-5', basis: 'longitude' });
     expect(guessZone({ lat: -60, lon: 2 })).toEqual({ zone: 'UTC', basis: 'longitude' });
     for (const lon of [-180, -97, 97, 180]) expect(isValidTimeZone(guessZone({ lat: -89, lon }).zone)).toBe(true);
+  });
+});
+
+describe('suggestCities', () => {
+  it('offers every city when nothing is typed', () => {
+    expect(suggestCities('  ')).toHaveLength(CITIES.length);
+  });
+
+  it('puts names that start with the text first, ignoring accents and case', () => {
+    expect(suggestCities('TROMSO')[0]?.name).toBe('Tromsø');
+    expect(suggestCities('lon')[0]?.name).toMatch(/^Lon/);
+    expect(suggestCities('united kingdom').map((c) => c.name)).toContain('London');
+  });
+
+  it('offers nothing for coordinates, nonsense or very long text', () => {
+    expect(suggestCities('51.5, -0.1')).toHaveLength(0);
+    expect(suggestCities('🌍')).toHaveLength(0);
+    expect(suggestCities('x'.repeat(100_000))).toHaveLength(0);
   });
 });

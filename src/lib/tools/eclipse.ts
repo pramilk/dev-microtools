@@ -311,6 +311,21 @@ export function localEclipse(eclipse: Pick<Eclipse, 'peak'>, place: LatLon): Loc
   return local.start.altitude > 0 || local.max.altitude > 0 || local.end.altitude > 0 ? local : null;
 }
 
+/** The next solar eclipses a place sees any of with the Sun up, up to the end of `untilYear`. */
+export function upcomingSolar(place: LatLon, afterMs: number, count: number, untilYear: number): LocalEclipse[] {
+  const observer = observerAt(place);
+  const out: LocalEclipse[] = [];
+  // Starting a few hours back keeps an eclipse that is still in progress.
+  let info = SearchLocalSolarEclipse(new Date(afterMs - 6 * HOUR), observer);
+  while (out.length < count && info.peak.time.date.getUTCFullYear() <= untilYear) {
+    const local = fromInfo(info);
+    const visible = local.start.altitude > 0 || local.max.altitude > 0 || local.end.altitude > 0;
+    if (visible && local.end.ms > afterMs) out.push(local);
+    info = NextLocalSolarEclipse(info.peak.time, observer);
+  }
+  return out;
+}
+
 /** The next time a place sees totality (or annularity), searching up to `limit` of its eclipses. */
 export function nextCentral(place: LatLon, afterMs: number, kind: 'total' | 'annular' = 'total', limit = 1500): LocalEclipse | null {
   const observer = observerAt(place);

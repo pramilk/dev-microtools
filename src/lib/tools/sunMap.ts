@@ -165,7 +165,7 @@ export function sunRays(x: number, y: number): string {
 /** Colour stops of the glow and disc, shared by the on-screen map and the downloaded one. */
 export const SUN_COLORS = { core: '#fff6b0', disc: '#ffc21a', edge: '#f08c00' } as const;
 
-const sunMarkup = (x: number, y: number): string => {
+export const sunMarkup = (x: number, y: number): string => {
   const at = `cx="${x.toFixed(1)}" cy="${y.toFixed(1)}"`;
   return (
     `<defs><radialGradient id="glow"><stop offset="0.25" stop-color="${SUN_COLORS.disc}" stop-opacity="0.75"/><stop offset="1" stop-color="${SUN_COLORS.disc}" stop-opacity="0"/></radialGradient>` +

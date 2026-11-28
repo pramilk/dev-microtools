@@ -14,39 +14,46 @@ import type { BBox } from './geoGeometry';
 const OMITTED = new Set(['artsakh', 'hans-island', 'belize']);
 
 const NAMES: Record<string, string> = {
+  'luhansk-people-s-republic': 'Luhansk (separatist-held area from 2014)',
+  'donetsk-people-s-republic': 'Donetsk (separatist-held area from 2014)',
   'w-sahara': 'Western Sahara (Moroccan-held part)',
   'w-sahara-2': 'Western Sahara (Polisario-held part)',
-  'w-sahara-indeterminate': 'Western Sahara',
   'ilemi-triange': 'Ilemi Triangle (northern part)',
 };
 
 /** Descriptions replacing missing or out-of-date notes. Neutral wording: who holds, who claims. */
 const NOTES: Record<string, string> = {
   israel: 'Not recognised as a state by a number of countries, whose viewpoints show it as Palestine.',
-  gaza: 'Palestinian territory at the centre of the Israeli–Palestinian conflict; control is contested and has changed during the war that began in 2023.',
+  gaza: 'Palestinian territory at the centre of the Israeli–Palestinian conflict. Since the October 2025 ceasefire Israeli forces have held more than half of it, and control remains contested.',
   'west-bank': 'Occupied by Israel since 1967, with limited Palestinian self-government in parts; claimed by Palestine.',
   kosovo: 'Self-governing since declaring independence in 2008; recognised by many states but not all, and claimed by Serbia.',
   ceuta: 'Administered by Spain; claimed by Morocco.',
   melilla: 'Administered by Spain; claimed by Morocco.',
-  'dragonja-river': 'A stretch of the border between Croatia and Slovenia that they have disagreed about.',
+  'dragonja-river': 'Land along the Dragonja claimed by both Croatia and Slovenia. A 2017 arbitration ruling put the border on the river; Croatia does not accept that ruling.',
   'cyprus-u-n-buffer-zone': 'Buffer zone patrolled by the United Nations between the two parts of Cyprus.',
   'ilemi-triange': 'Part of the Ilemi Triangle, contested between South Sudan and Kenya.',
   'vukovar-island': 'Island in the Danube claimed by both Croatia and Serbia.',
   'sarengrad-island': 'Island in the Danube claimed by both Croatia and Serbia.',
   'north-borneo': 'Administered by Malaysia as the state of Sabah; the Philippines maintains a claim.',
   'scarborough-reef': 'Reef in the South China Sea claimed by China, the Philippines and Taiwan; China controls access.',
-  'luhansk-people-s-republic': 'Held in large part by Russia, which declared its annexation in 2022; internationally recognised as part of Ukraine.',
-  'donetsk-people-s-republic': 'Held in large part by Russia, which declared its annexation in 2022; internationally recognised as part of Ukraine.',
-  'tiran-and-sanafir-is': 'Egypt agreed in 2016–17 to transfer the islands to Saudi Arabia.',
-  'br-indian-ocean-ter': 'Administered by the United Kingdom, which signed an agreement in 2025 to transfer sovereignty to Mauritius.',
-  'diego-garcia-nsf': 'Military base used by the United States; covered by the 2025 UK–Mauritius agreement on the Chagos Islands.',
+  'luhansk-people-s-republic': 'Held by Russia, which declared its annexation in 2022; claimed by Ukraine and widely recognised as part of it.',
+  'donetsk-people-s-republic': 'Held by Russia, which declared its annexation in 2022; claimed by Ukraine and widely recognised as part of it.',
+  'tiran-and-sanafir-is': 'Egypt agreed in 2016–17 to transfer the islands to Saudi Arabia; in 2025 the handover was reported as still not finalised.',
+  'br-indian-ocean-ter': 'Administered by the United Kingdom. A 2025 agreement to transfer sovereignty to Mauritius had not been ratified as of November 2026.',
+  'diego-garcia-nsf': 'Military base used by the United States. A 2025 UK–Mauritius agreement covering it had not been ratified as of November 2026.',
 };
 
-/** Viewpoint changes newer than the data: the United States recognised Moroccan sovereignty in 2020. */
+/** Viewpoint changes newer than the data: the United States (2020) and Israel (2023) recognised Moroccan sovereignty. */
 const VIEW_FIXES: Record<string, Record<string, string>> = {
-  'w-sahara': { US: 'MAR' },
-  'w-sahara-2': { US: 'MAR' },
+  'w-sahara': { US: 'MAR', IL: 'MAR' },
+  'w-sahara-2': { US: 'MAR', IL: 'MAR' },
 };
+
+/**
+ * The data draws these as self-governing republics. Russia holds them and declared their annexation
+ * in 2022, so Russia is the holder, its viewpoint shows them as Russian and the others as Ukrainian.
+ */
+const ANNEXED = new Set(['luhansk-people-s-republic', 'donetsk-people-s-republic']);
 
 /** Territories that are drawn as part of a country. */
 const SAME_AS: Record<string, string> = { GIB: 'GBR', UMI: 'USA' };
@@ -146,7 +153,15 @@ const tidyNote = (note: string): string =>
 export function prepareAreas(data: readonly DisputedAreaData[]): DisputedArea[] {
   return data
     .filter((a) => !OMITTED.has(a.id))
-    .map((a) => {
+    .map((original) => {
+      const a = ANNEXED.has(original.id)
+        ? {
+            ...original,
+            type: 'Disputed',
+            owner: 'RUS',
+            views: Object.fromEntries(VIEWPOINTS.filter((v) => v.code).map((v) => [v.code, v.code === 'RU' ? 'RUS' : 'UKR'])),
+          }
+        : original;
       const description = NOTES[a.id] ?? (a.note ? tidyNote(a.note) : 'Listed as disputed by Natural Earth.');
       return { ...a, name: NAMES[a.id] ?? a.name, views: { ...a.views, ...VIEW_FIXES[a.id] }, description, category: categoryOf(a, description) };
     })

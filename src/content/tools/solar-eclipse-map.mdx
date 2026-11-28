@@ -1,8 +1,8 @@
 ---
-title: Solar Eclipse Map
-headline: Solar Eclipse Map — Paths of Totality and Times for Your Town
-description: See solar eclipses from 1950 to 2100 on a map, with the path of totality, start and maximum times for your place, and how much of the Sun is covered.
-summary: Solar eclipses 1950–2100 on a map, with the path of totality and what you will see from your place.
+title: Solar and Lunar Eclipse Map
+headline: Eclipse Map — Solar and Lunar Eclipse Times for Your Town
+description: Solar and lunar eclipses from 1950 to 2100 on a map, with times for your place and a list of the past and coming eclipses you can see there.
+summary: Solar and lunar eclipses 1950–2100 on a map, with times and past and coming eclipses for your place.
 category: Maps
 order: 96
 updated: 2026-11-28
@@ -14,18 +14,24 @@ whatIsIt: >-
   location or a click on the map to see exactly what happens there — when the eclipse starts, peaks and
   ends, how long totality lasts, how much of the Sun is covered, and a picture of how the Sun and Moon
   will look. It can also find the next total eclipse visible from your place. Everything is calculated
-  in your browser from the positions of the Sun and Moon, with no service behind it.
+  in your browser from the positions of the Sun and Moon, with no service behind it. Switch Type to Lunar
+  for eclipses of the Moon: the map shows where the Moon is up, and a picture shows it crossing the
+  Earth's shadow. With a place chosen, the page also lists the recent and coming eclipses of both kinds
+  that can be seen from there.
 useCases:
   - Planning a trip into the path of totality for an upcoming eclipse.
   - Finding out what time a partial eclipse peaks where you live and how deep it will be.
   - Looking back at an eclipse you remember, such as August 1999 or April 2024.
   - Preparing a school or astronomy club event with start, maximum and end times.
   - Finding out when your home town will next see a total eclipse.
+  - Checking whether tonight's lunar eclipse happens while the Moon is up where you are.
 howTo:
-  - Choose an eclipse from the list, or step through with Previous and Next. It opens on the next one to come.
+  - Pick Solar or Lunar, then choose an eclipse or step through with Previous and Next. It opens on the next one to come.
   - Add your place by typing a city or coordinates, pressing Use my location, or clicking the map.
   - Read the times, duration and coverage, and the picture of the Sun at maximum.
-  - Drag the time slider or press Play to follow the shadow; the Sun picture follows along.
+  - Change the map projection; on the globe, drag to turn it and Reset to face the eclipse again.
+  - Drag the time slider or press Play to follow the eclipse; the picture follows along.
+  - Under your place, see the coming and recent eclipses there, and press a date to open it.
   - Download the map as SVG or PNG, copy the details, or share a link to this eclipse and place.
 example:
   label: The built-in example, the total eclipse of 8 April 2024 from Dallas (Load example).
@@ -52,6 +58,16 @@ faq:
       Only with certified solar viewers (ISO 12312-2) or by projecting the image. Sunglasses, smoked glass and
       camera film are not safe. Bare eyes are safe only during the minutes of totality in a total eclipse,
       never during an annular or partial one.
+  - q: What is a lunar eclipse?
+    a: >-
+      The Earth passes between the Sun and the Moon, and the Moon moves through the Earth's shadow. In a total
+      lunar eclipse the whole Moon is in the dark part and often looks red. A penumbral eclipse, in the faint
+      outer shadow only, is hard to notice. A lunar eclipse is safe to watch with bare eyes and looks the same
+      to everyone who has the Moon above the horizon.
+  - q: Which eclipses are in the list for my place?
+    a: >-
+      Up to ten in progress or to come and the five most recent, solar and lunar together, that happen while
+      the Sun or Moon is above your horizon. Solar eclipses are dated in your place's time zone.
   - q: Does cloud or terrain matter?
     a: >-
       Yes, but they are not shown. The map is astronomy only: check the weather forecast and make sure hills or
@@ -71,6 +87,10 @@ total one. Any one place sees a total eclipse only once every few centuries on a
 
 ## Reading the map
 
-The red band is the central path. The shaded rings around it show how much of the Sun is covered at
-most: each darker step is another fifth. The yellow dot marks greatest eclipse, the moment the shadow
-passes closest to the centre of the Earth.
+For a lunar eclipse the shading shows where the Moon is up: darker for the whole eclipse, lighter for part
+of it, with a dot where the Moon is overhead.
+
+For a solar eclipse, the red band is the central path. The shaded rings around it show how much of the Sun is covered at
+most: each darker step is another fifth. The purple dot marks greatest eclipse, the moment the shadow
+passes closest to the centre of the Earth. The Sun and Moon symbols show where each is directly overhead,
+at greatest eclipse or at the time on the slider, and the dashed red line is the equator.

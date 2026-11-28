@@ -82,6 +82,12 @@ describe('viewpoints', () => {
     expect(shown('aksai-chin', 'CN')).toBe('China');
     expect(shown('taiwan', 'CN')).toBe('China');
     expect(shown('w-sahara', 'US')).toBe('Morocco');
+    expect(shown('w-sahara', 'IL')).toBe('Morocco');
+    for (const id of ['donetsk-people-s-republic', 'luhansk-people-s-republic']) {
+      expect(shown(id, '')).toMatch(/Russia/);
+      expect(shown(id, 'RU')).toMatch(/Russia/);
+      expect(shown(id, 'US')).toBe('Ukraine');
+    }
     expect(shown('golan-heights', 'GB')).toBe(NO_COUNTRY);
     expect(shown('gibraltar', '')).toBe('United Kingdom');
     expect(shown('abkhazia', '')).toBe('Self-governing (Abkhazia)');
@@ -129,7 +135,7 @@ describe('filtering, geometry and export', () => {
     const csv = areasCsv([area('crimea')], 'US', countries);
     expect(csv.split('\n')[0]).toBe('Area,Continent,Situation,On the ground,Shown by United States as,Further reading');
     expect(csv).toContain('Crimea,Europe,Administered by Russia; claimed by Ukraine.,Russian Federation,Ukraine');
-    expect(areasCsv([area('br-indian-ocean-ter')], '', countries)).toContain('"');
+    expect(areasCsv([area('kosovo')], '', countries)).toContain('"');
     expect(areasCsv([], '', countries).split('\n')).toEqual(['Area,Continent,Situation,On the ground,Further reading', expect.stringContaining('Disclaimer: Not an official map.')]);
   });
 

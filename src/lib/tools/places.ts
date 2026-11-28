@@ -65,6 +65,20 @@ export function findCity(query: string): City | null {
 }
 
 /** A city name or "latitude, longitude" (any notation parseLatLon understands). */
+/** Cities to offer for what has been typed: names starting with it first. Nothing typed offers them all. */
+export function suggestCities(query: string): readonly City[] {
+  const wanted = foldName(query);
+  if (wanted === '') return CITIES;
+  const starts: City[] = [];
+  const contains: City[] = [];
+  for (const city of CITIES) {
+    const label = foldName(city.label);
+    if (label.startsWith(wanted)) starts.push(city);
+    else if (label.includes(wanted)) contains.push(city);
+  }
+  return [...starts, ...contains];
+}
+
 export function resolvePlace(text: string): ToolResult<Place> {
   const trimmed = text.trim();
   if (trimmed === '') return err('Enter a city or coordinates, for example "Madrid" or "40.42, -3.70".');
