@@ -170,6 +170,10 @@ tools, the three CSS generators).
 |---|---|
 | [GeoJSON Viewer, Validator & Converter](https://devmicrotools.com/geojson-viewer/) | View and validate GeoJSON, KML, GPX, WKT or CSV on a map, fix common mistakes, and convert between the formats. |
 | [Map Projection Explorer](https://devmicrotools.com/map-projection-explorer/) | See the world in 18 map projections, compare two side by side, and measure how each one distorts area and shape. |
+| [Coordinate Converter (EPSG)](https://devmicrotools.com/coordinate-converter/) | Convert coordinates or GeoJSON between EPSG systems — lat/long, Web Mercator, UTM, national grids — with DMS and MGRS. |
+| [Distance & Bearing Calculator](https://devmicrotools.com/distance-bearing-calculator/) | Measure distance and bearing between coordinates, see the great-circle route on a map, and find a destination point. |
+| [Choropleth Map Maker](https://devmicrotools.com/choropleth-map-maker/) | Turn a CSV of countries and values into a colour-coded world map, then download it as SVG or PNG. |
+| [Country Size Comparison](https://devmicrotools.com/country-size-comparison/) | Drag countries across a Mercator map to see how big they really are, and how each map projection distorts their size. |
 
 ### CSS
 

@@ -107,6 +107,10 @@ export const TOOL_ICONS: Record<string, string> = {
   'open-graph-image-generator': 'OGI',
   'geojson-viewer': 'GEO',
   'map-projection-explorer': 'PRJ',
+  'coordinate-converter': 'CRS',
+  'distance-bearing-calculator': 'DST',
+  'choropleth-map-maker': 'CHO',
+  'country-size-comparison': 'SIZ',
 };
 
 export const DEFAULT_TOOL_ICON = '▪';

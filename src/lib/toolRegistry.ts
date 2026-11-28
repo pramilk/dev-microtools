@@ -96,6 +96,10 @@ import SqlToErDiagram from '../islands/SqlToErDiagram';
 import OgImageGenerator from '../islands/OgImageGenerator';
 import GeoJsonViewer from '../islands/GeoJsonViewer';
 import MapProjectionExplorer from '../islands/MapProjectionExplorer';
+import CoordinateConverter from '../islands/CoordinateConverter';
+import DistanceBearingCalculator from '../islands/DistanceBearingCalculator';
+import ChoroplethMapMaker from '../islands/ChoroplethMapMaker';
+import CountrySizeComparison from '../islands/CountrySizeComparison';
 
 /**
  * Maps a content-collection slug to the island that renders that tool.
@@ -201,6 +205,10 @@ const REGISTRY: Record<string, FunctionComponent> = {
   'open-graph-image-generator': OgImageGenerator,
   'geojson-viewer': GeoJsonViewer,
   'map-projection-explorer': MapProjectionExplorer,
+  'coordinate-converter': CoordinateConverter,
+  'distance-bearing-calculator': DistanceBearingCalculator,
+  'choropleth-map-maker': ChoroplethMapMaker,
+  'country-size-comparison': CountrySizeComparison,
 };
 
 /**

@@ -1,0 +1,82 @@
+---
+title: Country Size Comparison
+headline: Country Size Comparison — How Big Countries Really Are
+description: Drag countries across a Mercator map to see their true size. Compare Greenland with Africa, Russia at the equator, and see how map projections distort area.
+summary: Drag countries across a Mercator map to see how big they really are, and how each map projection distorts their size.
+category: Maps
+order: 91
+updated: 2026-11-28
+whatIsIt: >-
+  Most world maps, including Google Maps and every other web map, use the Mercator projection, which
+  keeps shapes and directions true but inflates area the further a place is from the equator. Greenland
+  looks as large as Africa, Russia looks bigger than the whole of Africa, and Europe looks larger than South
+  America. This tool lets you see the real sizes for yourself. Add any country and drag it across the map:
+  as it moves, its outline is rotated around the globe rather than slid across the flat map, so it keeps
+  its true size and shape and only the projection stretches it. Greenland shrinks as you pull it towards
+  the equator, and a country from the tropics swells as you push it north. For each country the tool shows
+  its true area and how many times larger than life it is drawn where it is now and where it really is.
+  Switch to an equal-area projection such as Equal Earth or Mollweide and the effect disappears, which is
+  the clearest way to see what an equal-area map is for.
+useCases:
+  - Showing a class why Greenland looks as big as Africa on Google Maps, and how big it really is.
+  - Comparing the real size of two countries, for example your own country against another, at the same latitude.
+  - Explaining Mercator distortion in a presentation or article, with a downloadable image of the comparison.
+  - Deciding which projection to use for a world map, by seeing which ones keep sizes honest.
+howTo:
+  - Pick an example such as "Greenland vs DR Congo", or choose a country under Add and press Add to map.
+  - Drag a coloured country across the map. Its dashed outline stays where the country really is.
+  - Read each country's card for its true area and how much the map inflates it here and at home; the line above the cards compares the first two.
+  - Use the latitude and longitude sliders on a card to move a country precisely or with the keyboard, Send home to put it back, and Remove to take it off the map.
+  - Change the projection to see the same comparison on Equal Earth, Mollweide or a globe, then share a link or download the map.
+example:
+  label: Greenland moved to the equator beside the Democratic Republic of the Congo, on Mercator — the built-in example.
+  input: "Projection: Mercator. Countries: DR Congo at home; Greenland moved to 2°N, 4°W."
+  output: >-
+    At the equator Greenland is drawn at about its true size (×1.0), and it is visibly a little smaller than
+    DR Congo: 2,189,718 km² against 2,333,818 km² in these outlines. Its dashed outline at home in the Arctic
+    is drawn about 17 times larger than life (×17), which is why it normally looks bigger than the whole of
+    the Congo basin.
+  note: Choose the Equal Earth example to repeat the comparison on an equal-area map, where both countries are drawn at true size wherever they are.
+faq:
+  - q: Why does Greenland look so big on Google Maps?
+    a: >-
+      Google Maps uses Web Mercator, which stretches the map east–west and north–south by the same factor,
+      1/cos of the latitude, so that shapes stay correct. Area grows with the square of that factor: about 4
+      times at 60° and 17 times at Greenland's 76°. Greenland is really about the size of the Democratic
+      Republic of the Congo, and Africa is roughly 14 times larger than Greenland.
+  - q: Why does the country change shape as I drag it?
+    a: >-
+      The country is moved on the globe, along a great circle, not slid across the flat map. That keeps its
+      real size and shape, but the projection then draws it differently depending on where it is: stretched
+      near the poles on Mercator, sheared towards the edges of other projections. Moving a long way also
+      turns it relative to north, just as it would if you slid a paper cut-out across a globe.
+  - q: How are the areas measured?
+    a: >-
+      True areas are calculated from the country outlines on a sphere of mean radius 6,371 km. The outlines are
+      the 1:110 million Natural Earth dataset, so small details such as islands are simplified and areas differ
+      from official figures by a few percent. The "drawn at" figures divide the area on the map by the true
+      area at the map's nominal scale, so 1.0 means true size.
+  - q: Which projection shows sizes correctly?
+    a: >-
+      Any equal-area projection: Equal Earth, Mollweide, Goode homolosine, Gall–Peters or Albers. On those
+      every country is drawn at the same scale for area wherever it is, at the cost of distorting shapes
+      instead. No flat map can keep both area and shape true everywhere.
+related:
+  - map-projection-explorer
+  - choropleth-map-maker
+  - distance-bearing-calculator
+---
+
+## Why Mercator inflates the poles
+
+Gerardus Mercator designed his 1569 projection for navigation: a straight line on it is a route of
+constant compass bearing. To keep angles true, every part of the map is scaled equally in both
+directions, and the scale has to grow towards the poles to keep the meridians parallel. At 60° north the
+map is drawn twice as large in each direction, so areas are four times too big; at 80° they are over 30
+times too big, and the poles themselves are infinitely far away, which is why web maps stop at about 85°.
+
+## How the countries move
+
+Each outline is rotated on the sphere with d3-geo, taking its centroid to the point under your cursor
+along a great circle, and is then projected again. Because a rotation keeps every distance on the globe,
+the country you drag is always its real size; everything you see changing is the projection.

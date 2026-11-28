@@ -6,6 +6,7 @@ import RelatedTools from './RelatedTools.astro';
 import Faq from './Faq.astro';
 import ToolIsland from './ToolIsland.astro';
 import { SITE } from '../lib/site';
+import { CATEGORY_SLUGS } from '../lib/categories';
 import '../styles/tool.css';
 
 // The full tool page (header, widget, written content, FAQ, JSON-LD) for one tool entry.
@@ -18,6 +19,9 @@ interface Props {
 }
 
 const { tool } = Astro.props;
+// Home / Category / Tool: the category page is the tool's parent in the site hierarchy, so the
+// visible trail and the BreadcrumbList agree, and Google can show the path in results.
+const categoryHref = `/category/${CATEGORY_SLUGS[tool.data.category]}/`;
 const data = tool.data;
 const { Content } = await render(tool);
 
@@ -47,7 +51,8 @@ const schema = [
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: new URL('/', Astro.site ?? SITE.url).href },
-      { '@type': 'ListItem', position: 2, name: data.title, item: pageUrl },
+      { '@type': 'ListItem', position: 2, name: data.category, item: new URL(categoryHref, Astro.site ?? SITE.url).href },
+      { '@type': 'ListItem', position: 3, name: data.title, item: pageUrl },
     ],
   },
   {
@@ -73,6 +78,8 @@ const schema = [
     <div class="tool-page__narrow">
       <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="/">Home</a>
+        <span aria-hidden="true">/</span>
+        <a href={categoryHref}>{data.category}</a>
         <span aria-hidden="true">/</span>
         <span aria-current="page">{data.title}</span>
       </nav>
@@ -229,6 +236,7 @@ const schema = [
   .breadcrumb {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: var(--space-2);
     font-size: var(--text-base);
     color: var(--text-subtle);

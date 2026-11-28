@@ -96,6 +96,10 @@ import SqlToErDiagram from '../islands/SqlToErDiagram';
 import OgImageGenerator from '../islands/OgImageGenerator';
 import GeoJsonViewer from '../islands/GeoJsonViewer';
 import MapProjectionExplorer from '../islands/MapProjectionExplorer';
+import CoordinateConverter from '../islands/CoordinateConverter';
+import DistanceBearingCalculator from '../islands/DistanceBearingCalculator';
+import ChoroplethMapMaker from '../islands/ChoroplethMapMaker';
+import CountrySizeComparison from '../islands/CountrySizeComparison';
 
 interface Props {
   slug: string;
@@ -215,3 +219,7 @@ if (!registeredSlugs().includes(slug)) {
 {slug === 'open-graph-image-generator' && <OgImageGenerator client:load />}
 {slug === 'geojson-viewer' && <GeoJsonViewer client:load />}
 {slug === 'map-projection-explorer' && <MapProjectionExplorer client:load />}
+{slug === 'coordinate-converter' && <CoordinateConverter client:load />}
+{slug === 'distance-bearing-calculator' && <DistanceBearingCalculator client:load />}
+{slug === 'choropleth-map-maker' && <ChoroplethMapMaker client:load />}
+{slug === 'country-size-comparison' && <CountrySizeComparison client:load />}

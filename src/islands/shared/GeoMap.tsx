@@ -40,6 +40,15 @@ interface Props {
   /** Index of the highlighted feature, or null. */
   selected: number | null;
   onSelect?: (index: number | null) => void;
+  /** Called with [lon, lat] when the map is clicked (not dragged), e.g. to add a point there. */
+  onPick?: (lonLat: [number, number]) => void;
+  /** Footer text shown while the cursor is off the map. */
+  hint?: string;
+  /**
+   * When set, point features can be dragged: called with the feature index and the new
+   * [lon, lat] on every move. Dragging anything else still pans.
+   */
+  onPointDrag?: (index: number, lonLat: [number, number]) => void;
   /** Bumping `seq` zooms the map to `bbox` (e.g. "zoom to this feature"). */
   zoomTo?: { bbox: BBox; seq: number } | null;
   /** Accessible name for the drawing. */
@@ -54,7 +63,7 @@ interface Props {
  * all generated locally, so no request ever reveals where the user's data is. Pan and zoom
  * only change the viewBox; the (possibly large) feature markup is built once per dataset.
  */
-export function GeoMap({ shapes, bbox, selected, onSelect, zoomTo, label, placeholder, filenameStem }: Props) {
+export function GeoMap({ shapes, bbox, selected, onSelect, onPick, hint, onPointDrag, zoomTo, label, placeholder, filenameStem }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const [view, setView] = useState<MapView>(() => fitView(bbox, DEFAULT_ASPECT));
@@ -64,6 +73,7 @@ export function GeoMap({ shapes, bbox, selected, onSelect, zoomTo, label, placeh
   const [cursor, setCursor] = useState<[number, number] | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+  const pointDrag = useRef<{ index: number; pointerId: number } | null>(null);
   const drag = useRef<{ x: number; y: number; view: MapView; scale: number; moved: boolean; pointerId: number } | null>(null);
 
   const aspect = (): number => {
@@ -134,6 +144,14 @@ export function GeoMap({ shapes, bbox, selected, onSelect, zoomTo, label, placeh
 
   const handlePointerDown = (event: PointerEvent) => {
     if (event.button !== 0) return;
+    const point = onPointDrag && event.target instanceof Element ? event.target.closest('.geo-point, .geo-point-halo') : null;
+    const pointIndex = point ? Number(point.getAttribute('data-feature')) : NaN;
+    if (onPointDrag && Number.isInteger(pointIndex)) {
+      event.preventDefault();
+      pointDrag.current = { index: pointIndex, pointerId: event.pointerId };
+      svgRef.current?.setPointerCapture?.(event.pointerId);
+      return;
+    }
     drag.current = { x: event.clientX, y: event.clientY, view, scale: unitsPerPixel(rect(), view), moved: false, pointerId: event.pointerId };
   };
 
@@ -141,6 +159,11 @@ export function GeoMap({ shapes, bbox, selected, onSelect, zoomTo, label, placeh
     const r = rect();
     const [x, y] = clientToMap(r, view, event.clientX, event.clientY);
     setCursor(unproject(x, y));
+    const moving = pointDrag.current;
+    if (moving && onPointDrag) {
+      onPointDrag(moving.index, unproject(x, y));
+      return;
+    }
     const d = drag.current;
     if (!d) return;
     const dx = event.clientX - d.x;
@@ -155,9 +178,15 @@ export function GeoMap({ shapes, bbox, selected, onSelect, zoomTo, label, placeh
   };
 
   const handlePointerUp = (event: PointerEvent) => {
+    if (pointDrag.current) {
+      pointDrag.current = null;
+      return;
+    }
     const d = drag.current;
     drag.current = null;
-    if (!d || d.moved || !onSelect) return;
+    if (!d || d.moved) return;
+    if (onPick) onPick(unproject(...clientToMap(rect(), view, event.clientX, event.clientY)));
+    if (!onSelect) return;
     const target = event.target instanceof Element ? event.target.closest('[data-feature]') : null;
     const index = target ? Number(target.getAttribute('data-feature')) : NaN;
     onSelect(Number.isInteger(index) ? index : null);
@@ -244,7 +273,7 @@ export function GeoMap({ shapes, bbox, selected, onSelect, zoomTo, label, placeh
 
       <div
         ref={wrapRef}
-        class={`geo-map${selected !== null ? ' geo-map--selection' : ''}`}
+        class={`geo-map${selected !== null ? ' geo-map--selection' : ''}${onPointDrag ? ' geo-map--draggable-points' : ''}`}
         role="group"
         aria-label="Map. Arrow keys pan, plus and minus zoom, 0 fits the data, Escape clears the selection."
         tabIndex={0}
@@ -261,7 +290,10 @@ export function GeoMap({ shapes, bbox, selected, onSelect, zoomTo, label, placeh
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
-          onPointerCancel={() => (drag.current = null)}
+          onPointerCancel={() => {
+            drag.current = null;
+            pointDrag.current = null;
+          }}
           onPointerLeave={() => setCursor(null)}
           onDblClick={(event) => zoomBy(ZOOM_STEP * ZOOM_STEP, clientToMap(rect(), view, event.clientX, event.clientY))}
         >
@@ -275,7 +307,7 @@ export function GeoMap({ shapes, bbox, selected, onSelect, zoomTo, label, placeh
 
       <div class="geo-map__footer">
         <span class="field__hint tnum" aria-live="off">
-          {cursor ? `lon ${cursor[0].toFixed(5)}, lat ${cursor[1].toFixed(5)}` : 'Scroll or double-click to zoom, drag to pan, click a feature to inspect it.'}
+          {cursor ? `lon ${cursor[0].toFixed(5)}, lat ${cursor[1].toFixed(5)}` : (hint ?? 'Scroll or double-click to zoom, drag to pan, click a feature to inspect it.')}
         </span>
         <span class="tool-bar__group">
           <label class="checkbox" title="Draw a coarse (1:110m) world coastline for orientation. Hidden when zoomed in closer than about 1°, where it would be misleading.">
@@ -322,6 +354,8 @@ export function GeoMap({ shapes, bbox, selected, onSelect, zoomTo, label, placeh
         .geo-features path, .geo-selected path { cursor: pointer; }
         .geo-area { fill: var(--accent); fill-opacity: 0.18; fill-rule: evenodd; stroke: var(--accent); stroke-width: 2px; }
         .geo-line { fill: none; stroke: var(--accent); stroke-width: 2.5px; }
+        .geo-map--draggable-points .geo-point, .geo-map--draggable-points .geo-point-halo { cursor: move; }
+        .geo-line--secondary { stroke: var(--text-muted); stroke-width: 2px; stroke-dasharray: 6 5; }
         .geo-point-halo { fill: none; stroke: var(--paper); stroke-width: 12px; }
         .geo-point { fill: none; stroke: var(--accent); stroke-width: 8px; }
         .geo-map--selection .geo-features { opacity: 0.4; }

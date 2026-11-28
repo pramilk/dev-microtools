@@ -150,6 +150,8 @@ export interface FeatureShapes {
   line: string;
   /** Point parts, as dot subpaths. */
   point: string;
+  /** Drawn as a secondary (muted, dashed) line, e.g. a reference route beside the main one. */
+  secondary?: boolean;
 }
 
 export function geometryShapes(geometry: Geometry, index: number, decimals: number): FeatureShapes {
@@ -199,7 +201,7 @@ export function featureMarkup(shapes: readonly FeatureShapes[]): string {
   let out = '';
   // Areas first, then lines, then points, so small things are never hidden under big fills.
   for (const s of shapes) if (s.area) out += `<path class="geo-area" data-feature="${s.index}" d="${s.area}"/>`;
-  for (const s of shapes) if (s.line) out += `<path class="geo-line" data-feature="${s.index}" d="${s.line}"/>`;
+  for (const s of shapes) if (s.line) out += `<path class="geo-line${s.secondary ? ' geo-line--secondary' : ''}" data-feature="${s.index}" d="${s.line}"/>`;
   for (const s of shapes) if (s.point) out += `<path class="geo-point-halo" data-feature="${s.index}" d="${s.point}"/><path class="geo-point" data-feature="${s.index}" d="${s.point}"/>`;
   return out;
 }
@@ -338,6 +340,8 @@ export interface ExportColors {
   graticule: string;
   feature: string;
   halo: string;
+  /** Secondary lines (see FeatureShapes.secondary). */
+  secondary: string;
 }
 
 /** Light-theme colours, matching the site's tokens, used for downloaded images. */
@@ -348,6 +352,7 @@ export const EXPORT_COLORS: ExportColors = {
   graticule: '#dde3ea',
   feature: '#0b6e80',
   halo: '#ffffff',
+  secondary: '#5b6577',
 };
 
 export interface ExportOptions {
@@ -379,7 +384,11 @@ export function exportMapSvg({ view, shapes, width, height, land, graticule = tr
   if (graticule) parts.push(`<path d="${graticulePath(fitted)}" fill="none" stroke="${colors.graticule}" stroke-width="${n(px)}"/>`);
   const stroke = (w: number) => `stroke-width="${n(w * px)}" stroke-linecap="round" stroke-linejoin="round"`;
   for (const s of shapes) if (s.area) parts.push(`<path d="${s.area}" fill="${colors.feature}" fill-opacity="0.18" fill-rule="evenodd" stroke="${colors.feature}" ${stroke(2)}/>`);
-  for (const s of shapes) if (s.line) parts.push(`<path d="${s.line}" fill="none" stroke="${colors.feature}" ${stroke(2.5)}/>`);
+  for (const s of shapes) {
+    if (!s.line) continue;
+    if (s.secondary) parts.push(`<path d="${s.line}" fill="none" stroke="${colors.secondary}" stroke-dasharray="${n(6 * px)} ${n(5 * px)}" ${stroke(2)}/>`);
+    else parts.push(`<path d="${s.line}" fill="none" stroke="${colors.feature}" ${stroke(2.5)}/>`);
+  }
   for (const s of shapes) {
     if (!s.point) continue;
     parts.push(`<path d="${s.point}" fill="none" stroke="${colors.halo}" ${stroke(12)}/>`);
