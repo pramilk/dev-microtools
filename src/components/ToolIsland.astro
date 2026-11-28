@@ -94,6 +94,7 @@ import { registeredSlugs } from '../lib/toolRegistry';
 import GraphvizRenderer from '../islands/GraphvizRenderer';
 import SqlToErDiagram from '../islands/SqlToErDiagram';
 import OgImageGenerator from '../islands/OgImageGenerator';
+import GeoJsonViewer from '../islands/GeoJsonViewer';
 
 interface Props {
   slug: string;
@@ -211,3 +212,4 @@ if (!registeredSlugs().includes(slug)) {
 {slug === 'graphviz-diagram-generator' && <GraphvizRenderer client:load />}
 {slug === 'sql-to-er-diagram' && <SqlToErDiagram client:load />}
 {slug === 'open-graph-image-generator' && <OgImageGenerator client:load />}
+{slug === 'geojson-viewer' && <GeoJsonViewer client:load />}

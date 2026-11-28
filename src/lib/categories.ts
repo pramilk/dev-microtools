@@ -66,7 +66,7 @@ export const CATEGORY_INTROS: Record<Category, string> = {
   Format:
     "Beautify or minify code without installing a linter or IDE plugin: pretty-print and validate JSON, format SQL queries, indent XML, minify HTML/CSS/JavaScript for production, and preview Markdown as rendered HTML. Paste malformed input and get a clear error pointing at exactly what's wrong.",
   Data:
-    'Open, inspect and reshape data files without a spreadsheet or a database client: browse a CSV, TSV or Excel workbook as a searchable, sortable table, open a SQLite database to read its tables and run read-only SQL, convert between JSON, YAML, CSV and XML, and re-encode JSON as compact TOON to cut the tokens it costs in an LLM prompt. Files are read in your browser and never uploaded.',
+    'Open, inspect and reshape data files without a spreadsheet or a database client: browse a CSV, TSV or Excel workbook as a searchable, sortable table, open a SQLite database to read its tables and run read-only SQL, convert between JSON, YAML, CSV and XML, re-encode JSON as compact TOON to cut the tokens it costs in an LLM prompt, and view, validate and convert GeoJSON, KML, GPX and WKT map data. Files are read in your browser and never uploaded.',
   Generate:
     'Generate the small artifacts a project always needs: UUIDs, QR codes, barcodes, placeholder text, realistic fake test data, URL-safe slugs, curl commands built from a form, the meta tags or JSON-LD structured data a page is missing, social-share images for link previews, and diagrams drawn from text: Mermaid, Graphviz DOT, or an entity-relationship diagram built straight from your SQL schema. No sign-up, no rate limits, no watermarks.',
   Security:

@@ -94,6 +94,7 @@ import IsoDurationParser from '../islands/IsoDurationParser';
 import GraphvizRenderer from '../islands/GraphvizRenderer';
 import SqlToErDiagram from '../islands/SqlToErDiagram';
 import OgImageGenerator from '../islands/OgImageGenerator';
+import GeoJsonViewer from '../islands/GeoJsonViewer';
 
 /**
  * Maps a content-collection slug to the island that renders that tool.
@@ -197,6 +198,7 @@ const REGISTRY: Record<string, FunctionComponent> = {
   'graphviz-diagram-generator': GraphvizRenderer,
   'sql-to-er-diagram': SqlToErDiagram,
   'open-graph-image-generator': OgImageGenerator,
+  'geojson-viewer': GeoJsonViewer,
 };
 
 /**

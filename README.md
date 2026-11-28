@@ -50,6 +50,7 @@ tools, the three CSS generators).
 | [JSON to TOON Converter](https://devmicrotools.com/toon-converter/) | Convert JSON to compact TOON and back, with a token-count comparison for LLM prompts. |
 | [CSV & Excel Viewer](https://devmicrotools.com/csv-excel-viewer/) | Open a CSV, TSV or Excel (.xlsx) file as a searchable, sortable table and export it as CSV or JSON. |
 | [SQLite Viewer](https://devmicrotools.com/sqlite-viewer/) | Open a SQLite database file to browse tables, inspect the schema and run read-only SQL, all in your browser. |
+| [GeoJSON Viewer, Validator & Converter](https://devmicrotools.com/geojson-viewer/) | View and validate GeoJSON, KML, GPX, WKT or CSV on a map, fix common mistakes, and convert between the formats. |
 
 ### Generate
 

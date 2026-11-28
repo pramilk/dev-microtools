@@ -105,6 +105,7 @@ export const TOOL_ICONS: Record<string, string> = {
   'graphviz-diagram-generator': 'GVZ',
   'sql-to-er-diagram': 'ERD',
   'open-graph-image-generator': 'OGI',
+  'geojson-viewer': 'GEO',
 };
 
 export const DEFAULT_TOOL_ICON = '▪';
