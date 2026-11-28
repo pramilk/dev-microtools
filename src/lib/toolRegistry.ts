@@ -38,6 +38,7 @@ import ImageCompressor from '../islands/ImageCompressor';
 import SvgOptimizer from '../islands/SvgOptimizer';
 import CurlCommandBuilder from '../islands/CurlCommandBuilder';
 import ImageCropper from '../islands/ImageCropper';
+import PassportPhotoMaker from '../islands/PassportPhotoMaker';
 import ImageFormatConverter from '../islands/ImageFormatConverter';
 import WordCounter from '../islands/WordCounter';
 import CaseConverter from '../islands/CaseConverter';
@@ -152,6 +153,7 @@ const REGISTRY: Record<string, FunctionComponent> = {
   'svg-optimizer': SvgOptimizer,
   'curl-command-builder': CurlCommandBuilder,
   'image-cropper': ImageCropper,
+  'passport-photo-maker': PassportPhotoMaker,
   'image-format-converter': ImageFormatConverter,
   'word-counter': WordCounter,
   'case-converter': CaseConverter,

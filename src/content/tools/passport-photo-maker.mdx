@@ -1,0 +1,88 @@
+---
+title: Passport & Visa Photo Maker
+headline: Passport & Visa Photo Maker — Crop, Check and Print at Home
+description: Make passport and visa photos in your browser. Pick a country, get the right size, check head position and lighting, and download for print or upload.
+summary: Passport and visa photos sized by country, with automatic checks, print sheets and file-size limits.
+category: Images
+order: 54
+updated: 2026-11-28
+whatIsIt: >-
+  A passport or visa application usually asks for a photo of an exact size, with the head a particular
+  height, against a plain background, and sometimes a digital copy within a file-size limit. Choose a
+  country and this tool shows its rules with links to the source, finds your face, levels your eyes and
+  crops to the right head size. It checks what it can see — one person, facing the camera, eyes open,
+  mouth closed, lighting, focus and background — and says what to fix. Then download a single photo, a
+  sheet of copies to print, or a digital copy that fits the size you need. Everything, including the face
+  detection, runs on your device: your photo is not uploaded.
+useCases:
+  - Printing several passport photos on one 4 × 6 inch print instead of paying for a photo booth set.
+  - Making a digital copy under a portal's file-size limit, such as 250 KB.
+  - Checking whether a photo taken at home is likely to have problems before you submit it.
+  - Preparing visa photos in a different size from your own country's passport.
+  - Resizing a photo to a custom size for an ID card or membership.
+howTo:
+  - Choose the country and document, and read its rules.
+  - Add a front-facing photo with space around your head, or press Load example.
+  - Adjust zoom, straightening and the top-of-head guide, or drag the photo.
+  - Fix anything the checks report, ideally by retaking the photo.
+  - Download the photo, a print sheet or a digital copy.
+example:
+  label: The built-in example, a portrait cut from a public-domain NASA crew photo (Load example).
+  input: "Country: United States — passport. Photo: the sample portrait."
+  output: >-
+    A square crop with the eyes level and the head at the US size, plus a list of checks. The face and pose
+    checks pass; the sample is a small part of a group photo, so detail and background are flagged.
+  note: Use your own photo against a plain wall for a usable result.
+faq:
+  - q: Will my photo be accepted?
+    a: >-
+      No tool can promise that. The checks are automatic estimates, and the authority decides. They cannot
+      see everything, such as glasses glare, hair over the eyes or how old the photo is.
+  - q: Where do the sizes come from?
+    a: >-
+      Each country shows its source links and how far they were checked: read on the official page, quoted
+      from official pages by a web search, or, for China, taken from a secondary guide. They were collected on
+      28 November 2026. Rules change, so open the source before you apply.
+  - q: Can I change the background?
+    a: >-
+      Yes, to white, off-white, light grey or cream. Several authorities, including the United States,
+      the United Kingdom and Canada, say photos must not be altered, so a changed background may get your
+      application rejected. A plain wall and good light are far safer.
+  - q: Is my photo uploaded?
+    a: >-
+      No. The face detection and background removal models are downloaded to your browser the first time and
+      run there. The photo never leaves your device, and there is no share link for this tool.
+  - q: How do I print at the right size?
+    a: >-
+      Print the file at 100% or "actual size", never "fit to page". For a 4 × 6 or 5 × 7 inch sheet, order a standard
+      photo print with no borders added and no cropping, then cut along the thin lines.
+  - q: How is the file-size limit met?
+    a: >-
+      The tool picks the highest JPEG quality that fits. If even low quality is too large, it reduces the
+      pixel size, but never below the smallest the preset allows. It tells you when a limit cannot be met.
+related:
+  - image-cropper
+  - background-remover
+  - image-compressor
+---
+
+## Taking a good photo
+
+Stand about a metre and a half from a plain, light wall, with half a metre between you and the wall so
+your head casts no shadow on it. Face a window for soft, even light. Have someone else hold the camera at
+the height of your eyes and use the main rear camera, not a wide-angle selfie lens. Look straight into the
+lens with your mouth closed and a neutral face.
+
+## About the checks
+
+The face model finds points on your face and estimates which way your head is turned, whether your eyes
+are open and whether your mouth is closed. The top of the head is estimated from the eyes and chin because
+hair makes it hard to find, so move the upper guide to match. Lighting, focus and background are measured
+from the cropped picture.
+
+## Credits
+
+Face detection uses Google's [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker)
+(Apache-2.0), served from this site. The sample portrait is cut from
+[the official NASA portrait of the SpaceX Crew-11 astronauts](https://commons.wikimedia.org/wiki/File:The_official_crew_portrait_of_NASA%27s_SpaceX_Crew-11_members_(jsc2025e041955).jpg)
+(photo by Robert Markowitz, NASA/Johnson Space Center), in the public domain.

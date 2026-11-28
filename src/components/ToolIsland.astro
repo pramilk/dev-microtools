@@ -37,6 +37,7 @@ import ImageCompressor from '../islands/ImageCompressor';
 import SvgOptimizer from '../islands/SvgOptimizer';
 import CurlCommandBuilder from '../islands/CurlCommandBuilder';
 import ImageCropper from '../islands/ImageCropper';
+import PassportPhotoMaker from '../islands/PassportPhotoMaker';
 import ImageFormatConverter from '../islands/ImageFormatConverter';
 import WordCounter from '../islands/WordCounter';
 import CaseConverter from '../islands/CaseConverter';
@@ -166,6 +167,7 @@ if (!registeredSlugs().includes(slug)) {
 {slug === 'svg-optimizer' && <SvgOptimizer client:load />}
 {slug === 'curl-command-builder' && <CurlCommandBuilder client:load />}
 {slug === 'image-cropper' && <ImageCropper client:load />}
+{slug === 'passport-photo-maker' && <PassportPhotoMaker client:load />}
 {slug === 'image-format-converter' && <ImageFormatConverter client:load />}
 {slug === 'word-counter' && <WordCounter client:load />}
 {slug === 'case-converter' && <CaseConverter client:load />}

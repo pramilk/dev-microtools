@@ -144,6 +144,7 @@ tools, the three CSS generators).
 | [Face & Plate Blur](https://devmicrotools.com/face-plate-blur/) | Blur, pixelate, or black out faces (auto-detected on-device), license plates, or anything else sensitive in a photo — right in your browser. |
 | [ASCII Art Generator](https://devmicrotools.com/ascii-art-generator/) | Convert an image into ASCII text art — pick the character set, width and contrast, then copy or download it. |
 | [Image to Text (OCR)](https://devmicrotools.com/image-to-text/) | Extract English text from a screenshot, photo or scan with OCR that runs entirely in your browser. |
+| [Passport & Visa Photo Maker](https://devmicrotools.com/passport-photo-maker/) | Passport and visa photos sized by country, with automatic checks, print sheets and file-size limits. |
 
 ### PDF
 

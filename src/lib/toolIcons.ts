@@ -49,6 +49,7 @@ export const TOOL_ICONS: Record<string, string> = {
   'svg-optimizer': 'SVG',
   'curl-command-builder': 'CURL',
   'image-cropper': 'CROP',
+  'passport-photo-maker': 'PPH',
   'image-format-converter': 'FMT',
   'word-counter': 'WC',
   'case-converter': 'ABC',
