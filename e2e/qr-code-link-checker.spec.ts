@@ -13,6 +13,8 @@ test.describe('QR Code Link Checker', () => {
     await tool.getByRole('button', { name: /load example/i }).click();
     await expect(tool.getByText('Goes through a middleman first')).toBeVisible();
     await expect(tool.getByText(/does not match/i)).toBeVisible();
+    await expect(tool.getByAltText('Sample QR code')).toBeVisible();
+    await expect(tool.getByRole('group', { name: 'Result at a glance' })).toContainText('Not the address you expected');
 
     await expectCopies(page, tool.getByTitle(/copy decoded qr code contents/i), 'https://qrco.de/bgK4mP');
 

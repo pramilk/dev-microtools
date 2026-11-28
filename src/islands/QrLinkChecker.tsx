@@ -2,12 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   analyzeQrContent,
   compareToIntended,
+  overallSignal,
   type Finding,
   type IntendedMatch,
   type Severity,
+  type SignalLevel,
   type Verdict,
 } from '../lib/tools/qrLinkCheck';
 import { SCAN_SIZES, decodeQrFromPixels } from '../lib/tools/qrDecode';
+import { generateQrMatrix, matrixToSvg } from '../lib/tools/qrcode';
 import { readShareStateFromLocation } from '../lib/shareLink';
 import { readImagePixels } from './shared/imagePixels';
 import { FileDropzone } from './shared/FileDropzone';
@@ -54,6 +57,34 @@ const MATCH_STYLE: Record<IntendedMatch, string> = {
   'invalid-intended': 'msg--error',
 };
 
+/** A shape as well as a colour, so the answer does not depend on seeing colour. */
+const SIGNAL_SHAPE: Record<SignalLevel, preact.JSX.Element> = {
+  ok: (
+    <>
+      <circle cx="24" cy="24" r="22" />
+      <path d="M13 25 L21 33 L36 17" />
+    </>
+  ),
+  warning: (
+    <>
+      <path class="qlc-signal__fill" d="M24 3 L46 43 H2 Z" />
+      <path d="M24 17 V29 M24 35 V36" />
+    </>
+  ),
+  danger: (
+    <>
+      <circle cx="24" cy="24" r="22" />
+      <path d="M16 16 L32 32 M32 16 L16 32" />
+    </>
+  ),
+  neutral: (
+    <>
+      <circle cx="24" cy="24" r="22" />
+      <path d="M24 22 V34 M24 14 V15" />
+    </>
+  ),
+};
+
 function FindingRow({ item }: { item: Finding }) {
   return (
     <li class={`qlc-finding qlc-finding--${item.severity}`}>
@@ -73,6 +104,8 @@ export default function QrLinkChecker() {
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
   const lastDecoded = useRef<string | null>(null);
+  // The picture of the example's code, so there is something to see without an upload.
+  const [sample, setSample] = useState<string | null>(null);
   const scanId = useRef(0);
 
   // Preview of the loaded image, so the visitor can confirm the right picture was read.
@@ -156,6 +189,7 @@ export default function QrLinkChecker() {
     setContent('');
     setIntended('');
     setFile(null);
+    setSample(null);
     setScanning(false);
     setScanError(null);
     lastDecoded.current = null;
@@ -169,10 +203,19 @@ export default function QrLinkChecker() {
     lastDecoded.current = null;
     setContent(SAMPLE_CONTENT);
     setIntended(SAMPLE_INTENDED);
+    void generateQrMatrix(SAMPLE_CONTENT).then((matrix) => {
+      // A blank border around the code is part of the QR standard.
+      if (matrix.ok) setSample(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(matrixToSvg(matrix.value))}`);
+      else setScanError(matrix.error);
+    });
   };
 
   const showShare = !analysis || !SECRET_KINDS.has(analysis.kind);
   const verdictStyle = analysis ? VERDICT_STYLE[analysis.verdict] : null;
+  const signal = analysis ? overallSignal(analysis, comparison) : null;
+  // The sample picture belongs to the sample text only.
+  const sampleShown = !file && content === SAMPLE_CONTENT ? sample : null;
+  const picture = previewUrl ?? sampleShown;
 
   return (
     <div class="tool" onPaste={onPaste as unknown as (event: Event) => void}>
@@ -199,17 +242,37 @@ export default function QrLinkChecker() {
         </button>
       </div>
 
+      {(picture || signal) && (
+        <div class="qlc-glance">
+          {picture && (
+            <figure class="qlc-preview">
+              <img class="qlc-preview__img" src={picture} alt={previewUrl ? `Uploaded QR code: ${file?.name ?? 'image'}` : 'Sample QR code'} />
+              {!previewUrl && <figcaption class="qlc-preview__caption">Sample code: no need to scan it</figcaption>}
+            </figure>
+          )}
+          {signal && analysis && (
+            <div class={`qlc-signal qlc-signal--${signal.level}`} role="group" aria-label="Result at a glance">
+              <svg class="qlc-signal__icon" viewBox="0 0 48 48" aria-hidden="true">
+                {SIGNAL_SHAPE[signal.level]}
+              </svg>
+              <div>
+                <p class="qlc-signal__label">{signal.label}</p>
+                <p class="qlc-signal__detail">
+                  {analysis.url ? 'Details are below.' : 'See what it holds below.'}
+                  {signal.level === 'ok' && ' This does not prove the site is safe.'}
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       <FileDropzone
         file={file}
         onFileSelected={chooseFile}
         chooseLabel="Choose an image containing a QR code"
         accept="image/*"
       />
-      {previewUrl && (
-        <div class="qlc-preview">
-          <img class="qlc-preview__img" src={previewUrl} alt={`Uploaded QR code: ${file?.name ?? 'image'}`} />
-        </div>
-      )}
       <p class="field__hint">
         Drop, choose or paste (Ctrl+V) a photo or screenshot of the code. The image is read in your browser and never uploaded.
       </p>
@@ -220,6 +283,24 @@ export default function QrLinkChecker() {
         </p>
       )}
       <ErrorMessage message={scanError} />
+
+      <div class="field">
+        <label class="field__label" for="qlc-intended">
+          <span>Address you expected (optional)</span>
+        </label>
+        <input
+          id="qlc-intended"
+          class="input"
+          type="text"
+          spellcheck={false}
+          autocomplete="off"
+          placeholder="https://acme-bakery.com/menu"
+          value={intended}
+          title="The website this QR code is supposed to open. The tool checks whether the code really leads there."
+          onInput={(event) => setIntended((event.target as HTMLInputElement).value)}
+        />
+        <p class="field__hint">Enter the site the code should open and the tool will tell you whether it does.</p>
+      </div>
 
       <div class="field">
         <label class="field__label" for="qlc-content">
@@ -238,24 +319,6 @@ export default function QrLinkChecker() {
             lastDecoded.current = null;
           }}
         />
-      </div>
-
-      <div class="field">
-        <label class="field__label" for="qlc-intended">
-          <span>Address you expected (optional)</span>
-        </label>
-        <input
-          id="qlc-intended"
-          class="input"
-          type="text"
-          spellcheck={false}
-          autocomplete="off"
-          placeholder="https://acme-bakery.com/menu"
-          value={intended}
-          title="The website this QR code is supposed to open. The tool checks whether the code really leads there."
-          onInput={(event) => setIntended((event.target as HTMLInputElement).value)}
-        />
-        <p class="field__hint">Enter the site the code should open and the tool will tell you whether it does.</p>
       </div>
 
       {analysis && verdictStyle && (
@@ -303,12 +366,25 @@ export default function QrLinkChecker() {
       )}
 
       <style>{`
+        .qlc-glance { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: stretch; }
         .qlc-preview {
-          display: flex; justify-content: center; padding: var(--space-3);
-          border: 1px solid var(--border); border-radius: var(--radius);
-          background: #fff; height: 14rem;
+          display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2);
+          margin: 0; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius);
+          background: #fff; flex: 0 0 14rem;
         }
-        .qlc-preview__img { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .qlc-preview__img { width: 100%; height: 12rem; object-fit: contain; }
+        .qlc-preview__caption { font-size: var(--text-xs); color: #4a5260; text-align: center; }
+        .qlc-signal {
+          flex: 1 1 16rem; display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4);
+          border: 2px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface);
+        }
+        .qlc-signal--ok { color: var(--success); background: var(--success-subtle); border-color: var(--success-border); }
+        .qlc-signal--warning { color: var(--warning); background: var(--warning-subtle); border-color: var(--warning-border); }
+        .qlc-signal--danger { color: var(--danger); background: var(--danger-subtle); border-color: var(--danger-border); }
+        .qlc-signal--neutral { color: var(--text-muted); }
+        .qlc-signal__icon { width: 4.5rem; height: 4.5rem; flex: none; fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+        .qlc-signal__label { margin: 0; font-size: var(--text-lg); font-weight: 700; }
+        .qlc-signal__detail { margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--text); }
         .qlc-result { display: flex; flex-direction: column; gap: var(--space-3); }
         .qlc-verdict { align-items: flex-start; }
         .qlc-verdict__headline { margin: 0; font-weight: 700; font-size: var(--text-base); }

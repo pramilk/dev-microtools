@@ -796,3 +796,23 @@ export function compareToIntended(analysis: QrAnalysis, intended: string): Inten
     message: `Does not match. The code points to ${actualHost}, not ${expectedHost}. The destination you expected is not in the code${analysis.verdict === 'indirect' ? ' — it may sit behind that service\'s redirect' : ''}.`,
   };
 }
+
+export type SignalLevel = 'ok' | 'warning' | 'danger' | 'neutral';
+
+export interface Signal {
+  level: SignalLevel;
+  label: string;
+}
+
+/**
+ * The one-glance answer, from the code's own verdict and the comparison with the expected address:
+ * the worse of the two wins. Green only ever means that nothing was found, not that a site is safe.
+ */
+export function overallSignal(analysis: Pick<QrAnalysis, 'verdict'>, comparison: IntendedComparison | null): Signal {
+  if (analysis.verdict === 'danger') return { level: 'danger', label: 'Do not scan or open' };
+  if (comparison?.match === 'different') return { level: 'danger', label: 'Not the address you expected' };
+  if (analysis.verdict === 'indirect' || analysis.verdict === 'caution') return { level: 'warning', label: 'Be careful' };
+  if (comparison?.match === 'same-site' || comparison?.match === 'via-redirect') return { level: 'warning', label: 'Not quite what you expected' };
+  if (analysis.verdict === 'not-link') return { level: 'neutral', label: 'No link to open' };
+  return { level: 'ok', label: comparison?.match === 'exact' ? 'Matches what you expected' : 'No warning signs found' };
+}

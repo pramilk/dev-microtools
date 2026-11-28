@@ -132,6 +132,20 @@ describe('<QrLinkChecker />', () => {
     expect(screen.getByRole('button', { name: /^clear$/i })).toBeDisabled();
   });
 
+  it('shows the sample code and a clear sign, and drops the picture when the text changes', async () => {
+    render(<QrLinkChecker />);
+    fireEvent.click(screen.getByRole('button', { name: /load example/i }));
+    const picture = await screen.findByRole('img', { name: 'Sample QR code' });
+    expect(picture.getAttribute('src')).toMatch(/^data:image\/svg\+xml/);
+    expect(screen.getByRole('group', { name: 'Result at a glance' })).toHaveTextContent('Not the address you expected');
+    typeInto(contents(), 'https://example.com');
+    typeInto(screen.getByLabelText(/address you expected/i), '');
+    expect(screen.queryByRole('img', { name: 'Sample QR code' })).not.toBeInTheDocument();
+    const glance = screen.getByRole('group', { name: 'Result at a glance' });
+    expect(glance).toHaveTextContent('No warning signs found');
+    expect(glance).toHaveTextContent('does not prove the site is safe');
+  });
+
   it('offers a copy button for the decoded contents, disabled when empty', async () => {
     render(<QrLinkChecker />);
     expect(screen.getByRole('button', { name: /copy contents/i })).toBeDisabled();

@@ -5,6 +5,7 @@ import {
   decodePunycodeLabel,
   detectKind,
   findEmbeddedDestination,
+  overallSignal,
   registrableDomain,
   toDisplayHost,
 } from './qrLinkCheck';
@@ -251,5 +252,30 @@ describe('compareToIntended', () => {
 
   it('says a non-link code cannot match', () => {
     expect(compareToIntended(analyzeQrContent('hello'), 'https://example.com')?.match).toBe('different');
+  });
+});
+
+describe('overallSignal', () => {
+  const signal = (content: string, intended = '') => {
+    const analysis = analyzeQrContent(content);
+    return overallSignal(analysis, compareToIntended(analysis, intended));
+  };
+
+  it('is green only when nothing is wrong', () => {
+    expect(signal('https://example.com/menu')).toEqual({ level: 'ok', label: 'No warning signs found' });
+    expect(signal('https://example.com/menu', 'example.com')).toEqual({ level: 'ok', label: 'Matches what you expected' });
+  });
+
+  it('takes the worse of the verdict and the comparison', () => {
+    expect(signal('https://qrco.de/abc123').level).toBe('warning');
+    expect(signal('https://qrco.de/abc123', 'acme-bakery.com')).toEqual({ level: 'danger', label: 'Not the address you expected' });
+    expect(signal('javascript:alert(1)', 'example.com')).toEqual({ level: 'danger', label: 'Do not scan or open' });
+    expect(signal('https://example.com/a', 'https://example.com/b').level).toBe('warning');
+  });
+
+  it('stays neutral for a code that is not a link, and ignores an unreadable expected address', () => {
+    expect(signal('WIFI:T:WPA;S:Cafe;P:hunter2;;').level).not.toBe('ok');
+    expect(signal('just some words').level).toBe('neutral');
+    expect(signal('https://example.com', 'not a url').level).toBe('ok');
   });
 });
