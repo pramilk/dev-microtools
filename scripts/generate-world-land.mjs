@@ -1,5 +1,5 @@
 // Regenerates src/lib/tools/data/worldLand110m.ts, the coarse world outline drawn behind the
-// GeoJSON Viewer's map.
+// map tools (GeoJSON Viewer, Map Projection Explorer).
 //
 // Source: Natural Earth 1:110m land (public domain), as packaged in the `world-atlas` npm
 // package (ISC). It is deliberately NOT a dependency: fetch it once, outside the repo, and pass
@@ -8,10 +8,16 @@
 //   npm pack world-atlas@2.0.2 && tar -xzf world-atlas-2.0.2.tgz
 //   node scripts/generate-world-land.mjs package/land-110m.json
 //
+// Output is SPHERICAL polygons, exactly as world-atlas defines them: not cut at the
+// antimeridian, rings in d3-geo's winding (exterior clockwise), holes grouped with their
+// exterior. d3-geo (projection tool) needs precisely that; the flat Web Mercator viewer cuts the
+// rings at ±180° itself at runtime (geoMap.ts `landPath`).
+//
 // The TopoJSON arcs are decoded here by hand (quantized, delta-encoded; a negative arc index
-// means "this arc reversed"), so no TopoJSON library is needed either. Coordinates are rounded
-// to 0.1 degree — finer than that is false precision for a 1:110m outline, and it keeps the
-// lazily-loaded chunk small.
+// means "this arc reversed"), so no TopoJSON library is needed. Coordinates are rounded to 0.1°
+// — finer is false precision at 1:110m — and any ring whose winding rounding would flip, or
+// that rounding collapses, is dropped: in d3-geo a reversed ring means "the whole globe except
+// this island", which would flood the map.
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -43,107 +49,85 @@ const arcPoints = (index) => (index < 0 ? arcs[~index].slice().reverse() : arcs[
 const factor = 10 ** DECIMALS;
 const round = (v) => Math.round(v * factor) / factor;
 
-// world-atlas polygons are spherical: Russia, Fiji and Antarctica cross the antimeridian
-// without being split there. Drawn on a flat map that becomes a line straight across the
-// world, so each ring is cut at ±180° here, once, instead of at runtime:
-//  1. unwrap longitudes so the ring is continuous (it may then run past ±180);
-//  2. a ring whose unwrapped longitudes end 360° from where they started goes round a pole
-//     (Antarctica) — close it along that pole;
-//  3. draw a copy shifted by ±360° wherever the ring spills past the edge, and clip every copy
-//     to −180…180 (Sutherland–Hodgman against the two meridians).
-function unwrap(points) {
-  const out = [[points[0][0], points[0][1]]];
-  for (let i = 1; i < points.length; i += 1) {
-    let d = points[i][0] - points[i - 1][0];
+/** Planar signed area with longitudes unwrapped, so rings crossing ±180° measure correctly. */
+function signedArea(points) {
+  let prevLon = points[0][0];
+  const unwrapped = points.map(([lon, lat], i) => {
+    if (i === 0) return [lon, lat];
+    let d = lon - points[i - 1][0];
     if (d > 180) d -= 360;
     if (d < -180) d += 360;
-    out.push([out[i - 1][0] + d, points[i][1]]);
+    prevLon += d;
+    return [prevLon, lat];
+  });
+  let sum = 0;
+  for (let i = 0; i < unwrapped.length; i += 1) {
+    const [x1, y1] = unwrapped[i];
+    const [x2, y2] = unwrapped[(i + 1) % unwrapped.length];
+    sum += x1 * y2 - x2 * y1;
   }
-  return out;
+  return sum / 2;
 }
 
-function clipX(ring, limit, keepBelow) {
-  const inside = (p) => (keepBelow ? p[0] <= limit : p[0] >= limit);
-  const out = [];
-  for (let i = 0; i < ring.length; i += 1) {
-    const a = ring[i];
-    const b = ring[(i + 1) % ring.length];
-    if (inside(a)) out.push(a);
-    if (inside(a) !== inside(b)) {
-      const t = (limit - a[0]) / (b[0] - a[0]);
-      out.push([limit, a[1] + t * (b[1] - a[1])]);
-    }
+function decodeRing(arcIndexes) {
+  const points = [];
+  for (const arcIndex of arcIndexes) {
+    const pts = arcPoints(arcIndex);
+    // Consecutive arcs share their join point; skip the duplicate.
+    for (let i = points.length === 0 ? 0 : 1; i < pts.length; i += 1) points.push(pts[i]);
   }
-  return out;
+  return points;
 }
 
-function cutAtAntimeridian(points) {
-  let ring = unwrap(points);
-  const first = ring[0];
-  const last = ring[ring.length - 1];
-  if (Math.abs(last[0] - first[0]) > 180) {
-    const meanLat = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
-    const pole = meanLat < 0 ? -90 : 90;
-    ring = [...ring, [last[0], pole], [first[0], pole]];
-  } else if (first[0] === last[0] && first[1] === last[1]) {
-    ring = ring.slice(0, -1); // the clipper works on implicitly closed rings
+/** Rounds a ring; null when rounding collapses it or flips its winding. */
+function roundRing(points) {
+  const rounded = [];
+  for (const [lon, lat] of points) {
+    const p = [round(lon), round(lat)];
+    const prev = rounded[rounded.length - 1];
+    if (prev && prev[0] === p[0] && prev[1] === p[1]) continue;
+    rounded.push(p);
   }
-  const lons = ring.map((p) => p[0]);
-  const min = Math.min(...lons);
-  const max = Math.max(...lons);
-  const pieces = [];
-  for (const shift of [-360, 0, 360]) {
-    if (max + shift <= -180 || min + shift >= 180) continue;
-    let copy = ring.map(([lon, lat]) => [lon + shift, lat]);
-    copy = clipX(clipX(copy, 180, true), -180, false);
-    if (copy.length >= 3) pieces.push(copy);
-  }
-  return pieces;
+  // Closed ring: at least three distinct corners plus the closing point.
+  if (rounded.length < 4) return null;
+  const before = signedArea(points);
+  const after = signedArea(rounded);
+  if (after === 0 || Math.sign(before) !== Math.sign(after)) return null;
+  return rounded.flat();
 }
 
-const rings = [];
-let cut = 0;
+const polygons = [];
+let droppedRings = 0;
 for (const geometry of topo.objects.land.geometries) {
-  const polygons = geometry.type === 'Polygon' ? [geometry.arcs] : geometry.arcs;
-  for (const polygon of polygons) {
-    for (const ring of polygon) {
-      const points = [];
-      for (const arcIndex of ring) {
-        const pts = arcPoints(arcIndex);
-        // Consecutive arcs share their join point; skip the duplicate.
-        for (let i = points.length === 0 ? 0 : 1; i < pts.length; i += 1) points.push(pts[i]);
-      }
-      const pieces = cutAtAntimeridian(points);
-      if (pieces.length !== 1) cut += 1;
-      for (const piece of pieces) {
-        const flat = [];
-        let prev = null;
-        for (const [lon, lat] of piece) {
-          const p = [round(lon), round(lat)];
-          if (prev && prev[0] === p[0] && prev[1] === p[1]) continue;
-          flat.push(p[0], p[1]);
-          prev = p;
-        }
-        // Rounding collapses the smallest islands to a point or a sliver; drop them.
-        if (flat.length >= 6) rings.push(flat);
-      }
+  const parts = geometry.type === 'Polygon' ? [geometry.arcs] : geometry.arcs;
+  for (const polygon of parts) {
+    const [exterior, ...holes] = polygon.map((ring) => roundRing(decodeRing(ring)));
+    if (!exterior) {
+      droppedRings += polygon.length;
+      continue;
     }
+    const keptHoles = holes.filter((h) => h !== null);
+    droppedRings += holes.length - keptHoles.length;
+    polygons.push([exterior, ...keptHoles]);
   }
 }
-console.log(`Cut ${cut} rings at the antimeridian.`);
 
-const pointCount = rings.reduce((n, r) => n + r.length / 2, 0);
+const ringCount = polygons.reduce((n, p) => n + p.length, 0);
+const pointCount = polygons.reduce((n, p) => n + p.reduce((m, r) => m + r.length / 2, 0), 0);
 const source = `// GENERATED by scripts/generate-world-land.mjs — do not edit by hand.
 //
 // Natural Earth 1:110m land outline (public domain, https://www.naturalearthdata.com/), via the
-// world-atlas package (ISC). ${rings.length} rings, ${pointCount} points, rounded to ${DECIMALS === 1 ? '0.1' : `1e-${DECIMALS}`} degree.
-// Each ring is a flat [lon, lat, lon, lat, ...] array. Used only as orientation behind the
-// GeoJSON Viewer's map, and imported dynamically so no other page downloads it.
+// world-atlas package (ISC). ${polygons.length} polygons, ${ringCount} rings, ${pointCount} points, rounded to 0.1 degree.
+//
+// Spherical polygons as world-atlas defines them: NOT cut at the antimeridian, exterior rings
+// clockwise (d3-geo's convention), holes after their exterior. Each ring is a flat
+// [lon, lat, lon, lat, ...] array whose last point repeats the first. Imported dynamically so
+// only the map pages download it.
 
-export const WORLD_LAND_RINGS: readonly (readonly number[])[] = [
-${rings.map((r) => `  [${r.join(',')}],`).join('\n')}
+export const WORLD_LAND: readonly (readonly (readonly number[])[])[] = [
+${polygons.map((p) => `  [${p.map((r) => `[${r.join(',')}]`).join(', ')}],`).join('\n')}
 ];
 `;
 
 writeFileSync(outPath, source);
-console.log(`Wrote ${outPath}: ${rings.length} rings, ${pointCount} points, ${source.length} bytes`);
+console.log(`Wrote ${outPath}: ${polygons.length} polygons, ${ringCount} rings, ${pointCount} points (${droppedRings} rings dropped), ${source.length} bytes`);

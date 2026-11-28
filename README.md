@@ -50,8 +50,6 @@ tools, the three CSS generators).
 | [JSON to TOON Converter](https://devmicrotools.com/toon-converter/) | Convert JSON to compact TOON and back, with a token-count comparison for LLM prompts. |
 | [CSV & Excel Viewer](https://devmicrotools.com/csv-excel-viewer/) | Open a CSV, TSV or Excel (.xlsx) file as a searchable, sortable table and export it as CSV or JSON. |
 | [SQLite Viewer](https://devmicrotools.com/sqlite-viewer/) | Open a SQLite database file to browse tables, inspect the schema and run read-only SQL, all in your browser. |
-| [GeoJSON Viewer, Validator & Converter](https://devmicrotools.com/geojson-viewer/) | View and validate GeoJSON, KML, GPX, WKT or CSV on a map, fix common mistakes, and convert between the formats. |
-
 ### Generate
 
 | Tool | Description |
@@ -165,6 +163,13 @@ tools, the three CSS generators).
 | [PDF to Text (OCR)](https://devmicrotools.com/pdf-to-text/) | Extract text from a PDF, and read scanned pages with optional OCR on request. English only, nothing uploaded. |
 | [Redact PDF](https://devmicrotools.com/redact-pdf/) | Permanently black out text and images in a PDF — by drawing boxes or searching. Nothing is uploaded. |
 | [PDF Metadata](https://devmicrotools.com/pdf-metadata/) | View, edit or strip a PDF's hidden author, dates, software and XMP data. Nothing is uploaded. |
+
+### Maps
+
+| Tool | Description |
+|---|---|
+| [GeoJSON Viewer, Validator & Converter](https://devmicrotools.com/geojson-viewer/) | View and validate GeoJSON, KML, GPX, WKT or CSV on a map, fix common mistakes, and convert between the formats. |
+| [Map Projection Explorer](https://devmicrotools.com/map-projection-explorer/) | See the world in 18 map projections, compare two side by side, and measure how each one distorts area and shape. |
 
 ### CSS
 

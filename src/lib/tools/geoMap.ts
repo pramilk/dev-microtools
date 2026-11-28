@@ -204,16 +204,88 @@ export function featureMarkup(shapes: readonly FeatureShapes[]): string {
   return out;
 }
 
-/** The world outline as one path, from flat `[lon, lat, …]` rings. */
-export function landPath(rings: readonly (readonly number[])[]): string {
+type Pt = [number, number];
+
+/** Keeps the part of a (implicitly closed) ring on one side of the meridian `limit`. */
+function clipAtLongitude(ring: Pt[], limit: number, keepBelow: boolean): Pt[] {
+  const inside = ([lon]: Pt) => (keepBelow ? lon <= limit : lon >= limit);
+  const out: Pt[] = [];
+  ring.forEach((a, i) => {
+    const b = ring[(i + 1) % ring.length] ?? a;
+    if (inside(a)) out.push(a);
+    if (inside(a) !== inside(b)) {
+      const t = (limit - a[0]) / (b[0] - a[0]);
+      out.push([limit, a[1] + t * (b[1] - a[1])]);
+    }
+  });
+  return out;
+}
+
+/**
+ * Cuts a spherical ring (flat `[lon, lat, …]`) into pieces that each stay within −180…180, for
+ * drawing on a flat map. Without this, a ring that crosses the antimeridian (Russia, Fiji)
+ * draws a line straight across the world, and one that circles a pole (Antarctica) has no
+ * inside at all.
+ *
+ *  1. unwrap longitudes so the ring is continuous (it may then run past ±180);
+ *  2. a ring whose longitudes end 360° from where they started goes round a pole — close it
+ *     along that pole;
+ *  3. take a copy shifted by ±360° wherever it spills past an edge, and clip every copy to
+ *     −180…180 (Sutherland–Hodgman against the two meridians).
+ */
+export function cutRingAtAntimeridian(flat: readonly number[]): Pt[][] {
+  const points: Pt[] = [];
+  for (let i = 0; i + 1 < flat.length; i += 2) points.push([flat[i] ?? 0, flat[i + 1] ?? 0]);
+  const [first] = points;
+  if (!first) return [];
+  let ring: Pt[] = [[first[0], first[1]]];
+  for (let i = 1; i < points.length; i += 1) {
+    const prev = points[i - 1] ?? first;
+    const curr = points[i] ?? first;
+    let d = curr[0] - prev[0];
+    if (d > 180) d -= 360;
+    if (d < -180) d += 360;
+    ring.push([(ring[i - 1]?.[0] ?? 0) + d, curr[1]]);
+  }
+  const start = ring[0] ?? first;
+  const end = ring[ring.length - 1] ?? first;
+  if (Math.abs(end[0] - start[0]) > 180) {
+    const meanLat = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
+    const pole = meanLat < 0 ? -90 : 90;
+    ring = [...ring, [end[0], pole], [start[0], pole]];
+  } else if (end[0] === start[0] && end[1] === start[1]) {
+    ring = ring.slice(0, -1); // the clipper treats rings as implicitly closed
+  }
+  const lons = ring.map(([lon]) => lon);
+  const min = Math.min(...lons);
+  const max = Math.max(...lons);
+  const pieces: Pt[][] = [];
+  for (const shift of [-360, 0, 360]) {
+    if (max + shift <= -180 || min + shift >= 180) continue;
+    const copy = ring.map(([lon, lat]): Pt => [lon + shift, lat]);
+    const clipped = clipAtLongitude(clipAtLongitude(copy, 180, true), -180, false);
+    if (clipped.length >= 3) pieces.push(clipped);
+  }
+  return pieces;
+}
+
+/**
+ * The world outline as one Web Mercator path, from spherical polygons of flat `[lon, lat, …]`
+ * rings. Drawn fill-only: the cut edges along ±180° would show if stroked.
+ */
+export function landPath(polygons: readonly (readonly (readonly number[])[])[]): string {
   const fmt = formatter(2);
   let d = '';
-  for (const ring of rings) {
-    for (let i = 0; i + 1 < ring.length; i += 2) {
-      const [x, y] = project(ring[i] ?? 0, ring[i + 1] ?? 0);
-      d += `${i === 0 ? 'M' : 'L'}${fmt(x)} ${fmt(y)}`;
+  for (const polygon of polygons) {
+    for (const ring of polygon) {
+      for (const piece of cutRingAtAntimeridian(ring)) {
+        piece.forEach(([lon, lat], i) => {
+          const [x, y] = project(lon, lat);
+          d += `${i === 0 ? 'M' : 'L'}${fmt(x)} ${fmt(y)}`;
+        });
+        d += 'Z';
+      }
     }
-    d += 'Z';
   }
   return d;
 }

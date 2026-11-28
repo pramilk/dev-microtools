@@ -31,7 +31,7 @@ const LAND_MIN_VIEW_WIDTH = 1;
 /** The world outline is ~55 KB, so it loads only once a map is actually on screen, and only once. */
 let landPromise: Promise<string> | null = null;
 const loadLand = (): Promise<string> =>
-  (landPromise ??= import('../../lib/tools/data/worldLand110m').then((m) => landPath(m.WORLD_LAND_RINGS)));
+  (landPromise ??= import('../../lib/tools/data/worldLand110m').then((m) => landPath(m.WORLD_LAND)));
 
 interface Props {
   shapes: readonly FeatureShapes[];

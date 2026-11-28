@@ -95,6 +95,7 @@ import GraphvizRenderer from '../islands/GraphvizRenderer';
 import SqlToErDiagram from '../islands/SqlToErDiagram';
 import OgImageGenerator from '../islands/OgImageGenerator';
 import GeoJsonViewer from '../islands/GeoJsonViewer';
+import MapProjectionExplorer from '../islands/MapProjectionExplorer';
 
 /**
  * Maps a content-collection slug to the island that renders that tool.
@@ -199,6 +200,7 @@ const REGISTRY: Record<string, FunctionComponent> = {
   'sql-to-er-diagram': SqlToErDiagram,
   'open-graph-image-generator': OgImageGenerator,
   'geojson-viewer': GeoJsonViewer,
+  'map-projection-explorer': MapProjectionExplorer,
 };
 
 /**

@@ -20,33 +20,49 @@ import {
 } from './geoMap';
 import { readGeoJson } from './geoJson';
 import { GEOJSON_EXAMPLE } from './geoExamples';
-import { WORLD_LAND_RINGS } from './data/worldLand110m';
+import { WORLD_LAND } from './data/worldLand110m';
+import { cutRingAtAntimeridian } from './geoMap';
 
-// Regression: the source polygons are spherical, so Russia, Fiji and Antarctica crossed the
-// antimeridian and drew as bands straight across the flat map. The generator now cuts them.
-describe('world outline data', () => {
-  it('has no ring that leaves −180…180 or jumps across the antimeridian', () => {
-    for (const ring of WORLD_LAND_RINGS) {
-      expect(ring.length % 2).toBe(0);
-      for (let i = 0; i < ring.length; i += 2) {
-        const lon = ring[i] ?? NaN;
+// Regression: the land polygons are spherical, so Russia, Fiji and Antarctica cross the
+// antimeridian and drew as bands straight across the flat map. landPath now cuts them.
+describe('cutRingAtAntimeridian', () => {
+  const allPieces = () => WORLD_LAND.flatMap((polygon) => polygon.flatMap((ring) => cutRingAtAntimeridian(ring)));
+
+  it('leaves a ring that does not cross ±180 as one piece', () => {
+    expect(cutRingAtAntimeridian([0, 0, 1, 0, 1, 1, 0, 0])).toEqual([[[0, 0], [1, 0], [1, 1]]]);
+  });
+
+  it('splits a ring that crosses the antimeridian into one piece on each side', () => {
+    const pieces = cutRingAtAntimeridian([170, 10, -170, 10, -170, 20, 170, 20, 170, 10]);
+    expect(pieces).toHaveLength(2);
+    for (const piece of pieces) for (const [lon] of piece) expect(Math.abs(lon)).toBeLessThanOrEqual(180);
+    expect(pieces.some((p) => p.some(([lon]) => lon === 180))).toBe(true);
+    expect(pieces.some((p) => p.some(([lon]) => lon === -180))).toBe(true);
+  });
+
+  it('closes a ring around a pole along that pole', () => {
+    const southPole = [-180, -70, -90, -75, 0, -70, 90, -75, 180, -70];
+    const [piece] = cutRingAtAntimeridian(southPole);
+    expect(piece?.some(([, lat]) => lat === -90)).toBe(true);
+  });
+
+  it('on the real data: no piece leaves −180…180 or jumps more than 180° (except along a pole)', () => {
+    for (const piece of allPieces()) {
+      piece.forEach(([lon, lat], i) => {
         expect(Math.abs(lon)).toBeLessThanOrEqual(180);
-        // The one allowed long edge is Antarctica's closure along the pole itself (latitude
-        // −90 at both ends), which projects onto the map's bottom border, not across it.
-        const alongPole = Math.abs(ring[i + 1] ?? 0) === 90 && Math.abs(ring[i - 1] ?? 0) === 90;
-        if (i >= 2 && !alongPole) expect(Math.abs(lon - (ring[i - 2] ?? NaN))).toBeLessThanOrEqual(180);
-      }
+        const prev = piece[i - 1];
+        const alongPole = Math.abs(lat) === 90 && Math.abs(prev?.[1] ?? 0) === 90;
+        if (prev && !alongPole) expect(Math.abs(lon - prev[0])).toBeLessThanOrEqual(180);
+      });
     }
   });
 
-  it('still contains the big land masses on both sides of the antimeridian', () => {
-    // Russia's far east is split: some land must touch +180 and some −180 in the Arctic.
-    const touches = (edge: number) =>
-      WORLD_LAND_RINGS.some((ring) => ring.some((v, i) => i % 2 === 0 && v === edge && (ring[i + 1] ?? 0) > 60));
+  it('on the real data: Russia reaches both +180 and −180, and Antarctica closes along the South Pole', () => {
+    const pieces = allPieces();
+    const touches = (edge: number) => pieces.some((p) => p.some(([lon, lat]) => lon === edge && lat > 60));
     expect(touches(180)).toBe(true);
     expect(touches(-180)).toBe(true);
-    // Antarctica is closed along the South Pole rather than across the map.
-    expect(WORLD_LAND_RINGS.some((ring) => ring.some((v, i) => i % 2 === 1 && v === -90))).toBe(true);
+    expect(pieces.some((p) => p.some(([, lat]) => lat === -90))).toBe(true);
   });
 });
 
@@ -179,7 +195,7 @@ describe('paths', () => {
   });
 
   it('turns flat land rings into one closed path', () => {
-    expect(landPath([[0, 0, 1, 0, 1, 1, 0, 0]])).toMatch(/^M0 0L1 0L1 -1\.?\d*L0 0Z$/);
+    expect(landPath([[[0, 0, 1, 0, 1, 1, 0, 0]]])).toMatch(/^M0 0L1 0L1 -1\.?\d*Z$/);
   });
 });
 

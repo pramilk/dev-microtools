@@ -95,6 +95,7 @@ import GraphvizRenderer from '../islands/GraphvizRenderer';
 import SqlToErDiagram from '../islands/SqlToErDiagram';
 import OgImageGenerator from '../islands/OgImageGenerator';
 import GeoJsonViewer from '../islands/GeoJsonViewer';
+import MapProjectionExplorer from '../islands/MapProjectionExplorer';
 
 interface Props {
   slug: string;
@@ -213,3 +214,4 @@ if (!registeredSlugs().includes(slug)) {
 {slug === 'sql-to-er-diagram' && <SqlToErDiagram client:load />}
 {slug === 'open-graph-image-generator' && <OgImageGenerator client:load />}
 {slug === 'geojson-viewer' && <GeoJsonViewer client:load />}
+{slug === 'map-projection-explorer' && <MapProjectionExplorer client:load />}

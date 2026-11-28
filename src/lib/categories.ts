@@ -20,6 +20,7 @@ export const CATEGORIES = [
   'Web & Network',
   'Images',
   'PDF',
+  'Maps',
   'CSS',
 ] as const;
 
@@ -43,6 +44,7 @@ export const CATEGORY_SLUGS: Record<Category, string> = {
   'Web & Network': 'web-network',
   Images: 'images',
   PDF: 'pdf',
+  Maps: 'maps',
   CSS: 'css',
 };
 
@@ -66,7 +68,7 @@ export const CATEGORY_INTROS: Record<Category, string> = {
   Format:
     "Beautify or minify code without installing a linter or IDE plugin: pretty-print and validate JSON, format SQL queries, indent XML, minify HTML/CSS/JavaScript for production, and preview Markdown as rendered HTML. Paste malformed input and get a clear error pointing at exactly what's wrong.",
   Data:
-    'Open, inspect and reshape data files without a spreadsheet or a database client: browse a CSV, TSV or Excel workbook as a searchable, sortable table, open a SQLite database to read its tables and run read-only SQL, convert between JSON, YAML, CSV and XML, re-encode JSON as compact TOON to cut the tokens it costs in an LLM prompt, and view, validate and convert GeoJSON, KML, GPX and WKT map data. Files are read in your browser and never uploaded.',
+    'Open, inspect and reshape data files without a spreadsheet or a database client: browse a CSV, TSV or Excel workbook as a searchable, sortable table, open a SQLite database to read its tables and run read-only SQL, convert between JSON, YAML, CSV and XML, re-encode JSON as compact TOON to cut the tokens it costs in an LLM prompt. Files are read in your browser and never uploaded.',
   Generate:
     'Generate the small artifacts a project always needs: UUIDs, QR codes, barcodes, placeholder text, realistic fake test data, URL-safe slugs, curl commands built from a form, the meta tags or JSON-LD structured data a page is missing, social-share images for link previews, and diagrams drawn from text: Mermaid, Graphviz DOT, or an entity-relationship diagram built straight from your SQL schema. No sign-up, no rate limits, no watermarks.',
   Security:
@@ -80,6 +82,7 @@ export const CATEGORY_INTROS: Record<Category, string> = {
   Images:
     'Edit and convert images entirely on-device: remove a photo’s background, blur faces and license plates, crop and resize, compress without a quality hit, convert between PNG/JPEG/WebP, upscale a small image up to 8x, optimize an SVG’s file size, embed an image as Base64, and generate a full favicon package from one source file.',
   PDF: 'Work with PDF files without uploading them anywhere: combine several PDFs into one, with page ranges, rotation and drag-to-reorder, while keeping bookmarks, links and fillable form fields intact; or shrink a PDF by re-encoding and downsampling its images to a chosen format, quality and resolution, while text stays sharp and selectable. Everything runs on-device, so confidential documents never leave your browser.',
+  Maps: 'Work with geographic data and map projections without a GIS or an online map service: view GeoJSON, KML, GPX, WKT or CSV coordinates on a map, validate them against RFC 7946, fix swapped latitude and longitude or broken polygon rings, convert between the formats, and compare how Mercator, Equal Earth, Robinson, a globe and other projections distort the world. No map tiles are fetched, so nothing reveals where your data is.',
   CSS: 'Build CSS visual effects with a live preview and copyable output: layered box-shadows with adjustable blur, spread and colour, linear/radial gradients with multiple colour stops, and a full 50-950 tint/shade scale plus colour harmonies generated from one base colour — tweak with controls and copy the finished CSS straight into your stylesheet.',
 };
 
@@ -96,5 +99,6 @@ export const CATEGORY_HEADLINES: Record<Category, string> = {
   'Web & Network': 'Web & Network Developer Tools',
   Images: 'Image Editing & Conversion Tools',
   PDF: 'PDF Tools — Merge & Compress PDFs in Your Browser',
+  Maps: 'Map Tools — GeoJSON, KML, GPX & Map Projections',
   CSS: 'CSS Generators — Gradients & Shadows',
 };

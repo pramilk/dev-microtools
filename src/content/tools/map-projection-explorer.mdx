@@ -1,0 +1,96 @@
+---
+title: Map Projection Explorer
+headline: Map Projection Explorer — Compare Mercator, Robinson & More
+description: Compare 18 map projections side by side — Mercator, Equal Earth, Robinson, Winkel Tripel, a globe and more — with Tissot circles and live distortion readings.
+summary: See the world in 18 map projections, compare two side by side, and measure how each one distorts area and shape.
+category: Maps
+order: 87
+updated: 2026-11-27
+whatIsIt: >-
+  A map projection is the rule for flattening the round Earth onto a flat map, and every one of them
+  distorts something. A projection can keep angles true (conformal, like Mercator), keep areas true
+  (equal-area, like Equal Earth or Mollweide), keep distances from one point true (azimuthal
+  equidistant), or compromise between all three (Robinson, Winkel Tripel) — but never all at once. This
+  tool draws the world in eighteen common projections, from the cylindrical ones web maps use to
+  azimuthal globes and the conic projections national mapping agencies use, and lets you put any two
+  side by side. Switch on Tissot's indicatrix to see identical circles on the globe turn into ellipses
+  of different sizes, and hover anywhere on the map to read the exact distortion at that point: how much
+  area is inflated and how far angles are bent. Each projection comes with a short note on what it
+  preserves, who designed it, what it is good for and what to watch out for, plus a ready-to-paste PROJ
+  string for GDAL, QGIS or PostGIS and the matching d3-geo code. You can also drop your own GeoJSON,
+  KML, GPX, WKT or CSV data onto the map to see it in any projection. Everything is drawn in your
+  browser from a bundled coastline, with no map tiles fetched.
+useCases:
+  - Choosing a projection for a world thematic map, where comparing sizes means you need an equal-area projection rather than Mercator.
+  - Showing students or colleagues why Greenland looks as large as Africa on web maps, using Tissot's indicatrix and the side-by-side view.
+  - Getting the PROJ string or EPSG code for a projection to reproject data with ogr2ogr, QGIS or PostGIS.
+  - Prototyping a d3 map, by trying projections and rotations here and copying the configured d3-geo code.
+  - Seeing how your own GeoJSON or KML data looks in an equal-area or polar projection before building a map.
+howTo:
+  - Pick a projection from the Projection list; it is grouped into cylindrical, pseudocylindrical, compromise, azimuthal and conic families.
+  - Choose a second projection under Compare with to see the two side by side, with the same centre and layers.
+  - Drag the map, or use the Centre longitude and latitude sliders, to rotate the globe; azimuthal projections spin in both directions.
+  - Turn on Tissot's indicatrix, and hover over the map to read the area scale and angular distortion at any point.
+  - Copy the PROJ string or the d3-geo code, download the map as SVG or PNG, or copy a share link to this exact view.
+  - Click Load example, or open "Show your own data" and paste or drop a file, to draw data on the map.
+example:
+  label: Mercator compared with Equal Earth, with Tissot's indicatrix switched on.
+  input: "Projection: Mercator. Compare with: Equal Earth. Layers: land, graticule, Tissot's indicatrix."
+  output: On Mercator the Tissot circles stay round but swell towards the poles — hovering at 60° north reads "area ×4.00 · angles off by up to 0.0°", since Mercator keeps shapes but inflates area by 1/cos² of the latitude. On Equal Earth every circle covers the same area ("area ×1.00") but becomes a sheared ellipse away from the centre, showing that it trades shape for true size. The PROJ string changes from +proj=merc to +proj=eqearth (EPSG:8857).
+  note: Try the Orthographic globe and drag it to spin, or Gnomonic, where every straight line is a great-circle route.
+faq:
+  - q: Which projection is best?
+    a: >-
+      It depends on what the map must get right. For comparing sizes or densities, use an equal-area
+      projection such as Equal Earth, Mollweide or Albers. For navigation and street maps, use a conformal
+      one such as Mercator, which keeps angles and local shapes. For a general world map that simply looks
+      balanced, use a compromise such as Winkel Tripel or Natural Earth. For distances from one place, use
+      azimuthal equidistant centred on that place.
+  - q: Why does Greenland look as big as Africa on Google Maps?
+    a: >-
+      Web maps use Web Mercator, which inflates area by a factor of 1/cos² of the latitude: about 4 times at
+      60° and far more nearer the poles. Africa is roughly 14 times larger than Greenland. Mercator is still
+      used because it is conformal, so streets meet at the right angles at every zoom level and north is
+      always up. Turn on Tissot's indicatrix with Mercator to see the effect directly.
+  - q: What is Tissot's indicatrix?
+    a: >-
+      Identical small circles placed on the globe and then projected. On the map, each circle's size shows
+      how much area is enlarged there, and how far it is stretched into an ellipse shows how much shapes and
+      angles are distorted. On a conformal projection the circles stay circles but change size; on an
+      equal-area projection they keep the same area but become ellipses.
+  - q: What do the area and angle readings mean?
+    a: >-
+      When you hover, the tool measures the projection's local scale numerically. "Area ×2.00" means a small
+      region there is drawn at twice its true area, relative to the map's nominal scale. "Angles off by up
+      to 15°" is the largest error any angle at that point suffers. A conformal projection reads 0° everywhere
+      and an equal-area projection reads ×1.00 everywhere.
+  - q: Can I use the PROJ string with GDAL or PostGIS?
+    a: >-
+      Yes. It is a standard PROJ definition on the WGS 84 datum, with the centre you chose. For example, use
+      ogr2ogr -t_srs "+proj=robin +datum=WGS84 +units=m +no_defs" out.geojson in.geojson. Where a standard
+      code exists for the default Greenwich-centred version, such as EPSG:8857 for Equal Earth or ESRI:54030
+      for Robinson, it is shown next to the string.
+related:
+  - geojson-viewer
+  - timezone-converter
+  - svg-optimizer
+---
+
+## Why every flat map is wrong somewhere
+
+A sphere cannot be flattened without stretching or tearing it, a result Gauss proved in 1827. Each
+projection chooses what to sacrifice. The families in the list describe how the globe is flattened:
+cylindrical projections wrap a cylinder around the Earth and give a rectangular map with straight
+meridians; pseudocylindrical ones keep straight parallels but curve the meridians to reduce polar
+stretching; azimuthal projections project onto a flat plane touching the globe at one point, so they are
+true in every direction from the centre; and conic projections use a cone touching the globe along one or
+two standard parallels, which makes them good for mid-latitude countries.
+
+## How the map is drawn
+
+Projections and clipping come from [d3-geo](https://github.com/d3/d3-geo) and
+[d3-geo-projection](https://github.com/d3/d3-geo-projection), which handle cutting the world at the
+antimeridian and at the edge of a hemisphere. The coastline is the public-domain
+[Natural Earth](https://www.naturalearthdata.com/) 1:110m land dataset, bundled with the page. The
+distortion readout differentiates the projection numerically at the cursor and reports Tissot's area
+scale and maximum angular deformation, so the numbers are measured from the drawn map rather than looked up.

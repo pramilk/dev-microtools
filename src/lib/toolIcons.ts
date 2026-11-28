@@ -106,6 +106,7 @@ export const TOOL_ICONS: Record<string, string> = {
   'sql-to-er-diagram': 'ERD',
   'open-graph-image-generator': 'OGI',
   'geojson-viewer': 'GEO',
+  'map-projection-explorer': 'PRJ',
 };
 
 export const DEFAULT_TOOL_ICON = '▪';
