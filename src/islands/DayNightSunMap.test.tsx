@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/preact';
+import { render, screen, fireEvent, waitFor } from '@testing-library/preact';
 import DayNightSunMap from './DayNightSunMap';
 
 const place = () => screen.getByLabelText('Place') as HTMLInputElement;
@@ -60,12 +60,38 @@ describe('<DayNightSunMap />', () => {
     expect(screen.getByRole('img', { name: /daylight and which in night/i })).toBeInTheDocument();
   });
 
-  it('picks a place by clicking the map, and has a share link', () => {
+  it('picks a place by clicking the map, and has a share link', async () => {
     render(<DayNightSunMap />);
     const map = screen.getByRole('img', { name: /daylight and which in night/i });
-    map.getBoundingClientRect = () => ({ left: 0, top: 0, width: 960, height: 480 }) as DOMRect;
-    fireEvent.click(map, { clientX: 480, clientY: 240 });
-    expect(place().value).toBe('0.0000, 0.0000');
+    await waitFor(() => expect(map.querySelector('.sun-land')).not.toBeNull(), { timeout: 5000 });
+    const [, , width, height] = (map.getAttribute('viewBox') ?? '').split(' ').map(Number);
+    map.getBoundingClientRect = () => ({ left: 0, top: 0, width, height }) as DOMRect;
+    fireEvent.click(map, { clientX: (width ?? 0) / 2, clientY: (height ?? 0) / 2 });
+    expect(place().value).toMatch(/^-?0\.0000, -?0\.0000$/);
     expect(screen.getByRole('button', { name: /copy link/i })).toBeInTheDocument();
+  });
+
+  it('starts on Mercator and switches projection', async () => {
+    render(<DayNightSunMap />);
+    const select = screen.getByLabelText('Map projection') as HTMLSelectElement;
+    expect(select.value).toBe('mercator');
+    const map = screen.getByRole('img', { name: /daylight and which in night/i });
+    await waitFor(() => expect(map.querySelector('.sun-land')).not.toBeNull(), { timeout: 5000 });
+    const mercator = map.getAttribute('viewBox');
+    fireEvent.change(select, { target: { value: 'equirectangular' } });
+    expect(map.getAttribute('viewBox')).not.toBe(mercator);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(select.value).toBe('mercator');
+  });
+
+  it('shows the Moon on the map and its phase and times', async () => {
+    render(<DayNightSunMap />);
+    loadExample(0);
+    const moon = screen.getByLabelText('Moon');
+    expect(moon).toHaveTextContent(/Moon phase(New moon|Full moon|.*(crescent|gibbous|quarter))/);
+    expect(moon).toHaveTextContent(/% of the face is lit/);
+    expect(moon).toHaveTextContent('Moonrise');
+    const map = screen.getByRole('img', { name: /daylight and which in night/i });
+    await waitFor(() => expect(map.querySelector('.sun-moon')).not.toBeNull(), { timeout: 5000 });
   });
 });

@@ -66,7 +66,7 @@ import { SITE } from '../lib/site';
 
       <h2 id="open-source-components">Open source components</h2>
       <p>
-        Almost everything here uses native browser APIs. Thirty-five third-party libraries are
+        Almost everything here uses native browser APIs. Thirty-seven third-party libraries are
         included for the specific jobs the browser has no built-in for — every tool's own
         page also links the library it uses. All thirty-five licences permit commercial use.
       </p>
@@ -110,6 +110,8 @@ import { SITE } from '../lib/site';
           <tr><td><a href="https://github.com/mermaid-js/mermaid" target="_blank" rel="noopener noreferrer"><code>mermaid</code></a></td><td>MIT</td><td>Mermaid Diagram Generator, SQL to ER Diagram (layout and rendering)</td></tr>
           <tr><td><a href="https://github.com/mdaines/viz-js" target="_blank" rel="noopener noreferrer"><code>@viz-js/viz</code></a></td><td>MIT</td><td>Graphviz Diagram Generator (the Graphviz layout engine compiled to WebAssembly, loaded only on that page)</td></tr>
           <tr><td><a href="https://github.com/d3/d3-geo" target="_blank" rel="noopener noreferrer"><code>d3-geo</code></a></td><td>ISC</td><td>Map Projection Explorer, Choropleth Map Maker, Country Size Comparison, Antipode Map, Day and Night Map (projecting and clipping the globe, rotating countries; with its helper <code>d3-array</code>, also ISC)</td></tr>
+          <tr><td><a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener noreferrer"><code>astronomy-engine</code></a></td><td>MIT</td><td>Solar Eclipse Map (Sun and Moon positions and eclipse search, loaded only on that page)</td></tr>
+          <tr><td><a href="https://github.com/d3/d3-contour" target="_blank" rel="noopener noreferrer"><code>d3-contour</code></a></td><td>ISC</td><td>Solar Eclipse Map (the zones of partial eclipse)</td></tr>
           <tr><td><a href="https://github.com/d3/d3-geo-projection" target="_blank" rel="noopener noreferrer"><code>d3-geo-projection</code></a></td><td>ISC</td><td>Map Projection Explorer, Choropleth Map Maker, Country Size Comparison (Robinson, Mollweide, Winkel Tripel, Sinusoidal, Gall–Peters and Goode projections)</td></tr>
           <tr><td><a href="https://github.com/proj4js/proj4js" target="_blank" rel="noopener noreferrer"><code>proj4</code></a></td><td>MIT</td><td>Coordinate Converter (transforming coordinates between EPSG systems, loaded only on that page; with its helpers <code>mgrs</code> for MGRS grid references and <code>wkt-parser</code>, both MIT)</td></tr>
           <tr><td><a href="https://github.com/paulmillr/noble-ciphers" target="_blank" rel="noopener noreferrer"><code>@noble/ciphers</code></a></td><td>MIT</td><td>AES Encrypt / Decrypt (optional Pure JS engine, loaded only when chosen), Protect PDF and Unlock PDF (PDF encryption)</td></tr>
@@ -146,7 +148,9 @@ import { SITE } from '../lib/site';
         <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a>
         1:110m land and admin-0 countries datasets, converted at build time from the
         <a href="https://github.com/topojson/world-atlas" target="_blank" rel="noopener noreferrer"><code>world-atlas</code></a>
-        package (ISC) and served from this site. None of the tools loads map tiles, so no map service
+        package (ISC) and served from this site. The Disputed Borders Map also uses Natural Earth's
+        1:50m countries and 1:10m disputed areas, including its record of national viewpoints, with a
+        few out-of-date entries corrected. None of the tools loads map tiles, so no map service
         ever learns which part of the world you are looking at. The Choropleth Map Maker's colour
         schemes are Cynthia Brewer's <a href="https://colorbrewer2.org/" target="_blank" rel="noopener noreferrer">ColorBrewer</a>
         palettes (Apache 2.0) and the viridis and magma colour maps (CC0).

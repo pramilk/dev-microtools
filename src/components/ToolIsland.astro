@@ -103,6 +103,8 @@ import CountrySizeComparison from '../islands/CountrySizeComparison';
 import PhotoLocationMap from '../islands/PhotoLocationMap';
 import AntipodeMap from '../islands/AntipodeMap';
 import DayNightSunMap from '../islands/DayNightSunMap';
+import DisputedBordersMap from '../islands/DisputedBordersMap';
+import SolarEclipseMap from '../islands/SolarEclipseMap';
 
 interface Props {
   slug: string;
@@ -229,3 +231,5 @@ if (!registeredSlugs().includes(slug)) {
 {slug === 'photo-location-map' && <PhotoLocationMap client:load />}
 {slug === 'antipode-map' && <AntipodeMap client:load />}
 {slug === 'day-night-map' && <DayNightSunMap client:load />}
+{slug === 'disputed-borders-map' && <DisputedBordersMap client:load />}
+{slug === 'solar-eclipse-map' && <SolarEclipseMap client:load />}

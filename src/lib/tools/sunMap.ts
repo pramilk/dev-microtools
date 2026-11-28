@@ -1,7 +1,11 @@
-import { geoCircle, geoEquirectangular, geoGraticule, geoPath } from 'd3-geo';
+import { geoCircle, geoGraticule, geoPath } from 'd3-geo';
+import type { GeoProjection } from 'd3-geo';
 import type { MultiPolygon } from 'geojson';
 import { antipodeOf } from './antipode';
 import type { LatLon } from './geoCoordinates';
+import { wrapLongitude } from './geodesy';
+import { MAP_WIDTH, type ProjectionInfo, fitProjection, invertPoint } from './mapProjections';
+import { moonAt, moonLitPath } from './moon';
 import { type DayBounds, type SunAngle, subsolarPoint, sunAngle } from './solar';
 import { formatOffset, offsetMinutesAt, wallTimeAt } from './timeZone';
 
@@ -10,38 +14,63 @@ import { formatOffset, offsetMinutesAt, wallTimeAt } from './timeZone';
  * day, and its path across the sky. Pure: path strings and numbers.
  */
 
-export const SUN_MAP_WIDTH = 960;
-export const SUN_MAP_HEIGHT = 480;
+export const SUN_MAP_WIDTH = MAP_WIDTH;
 
-const projection = () =>
-  geoEquirectangular()
-    .scale(SUN_MAP_WIDTH / (2 * Math.PI))
-    .translate([SUN_MAP_WIDTH / 2, SUN_MAP_HEIGHT / 2]);
-
-export const sunMapXY = ({ lat, lon }: LatLon): [number, number] => [((lon + 180) / 360) * SUN_MAP_WIDTH, ((90 - lat) / 180) * SUN_MAP_HEIGHT];
-
-export function sunMapPoint(x: number, y: number): LatLon | null {
-  if (x < 0 || y < 0 || x > SUN_MAP_WIDTH || y > SUN_MAP_HEIGHT) return null;
-  return { lon: (x / SUN_MAP_WIDTH) * 360 - 180, lat: 90 - (y / SUN_MAP_HEIGHT) * 180 };
-}
+export const DEFAULT_SUN_PROJECTION = 'mercator';
 
 export interface SunMapBase {
+  info: ProjectionInfo;
+  projection: GeoProjection;
+  height: number;
+  /** The outline of the whole globe in this projection: the sea. */
+  sphere: string;
   land: string;
   graticule: string;
+  equator: string;
+  /** Where to write "Equator", or null when that spot is not on the map. */
+  equatorLabel: [number, number] | null;
 }
 
-export function renderSunMapBase(land: MultiPolygon): SunMapBase {
-  const path = geoPath(projection());
-  return { land: path(land) ?? '', graticule: path(geoGraticule().step([30, 30])()) ?? '' };
+/** Where a point is drawn, or null when this projection cuts it off (the far side of a globe). */
+export function sunMapXY(base: Pick<SunMapBase, 'projection'>, { lat, lon }: LatLon): [number, number] | null {
+  if (!geoPath(base.projection)({ type: 'Point', coordinates: [lon, lat] })) return null;
+  return base.projection([lon, lat]);
+}
+
+export function sunMapPoint(base: Pick<SunMapBase, 'projection'>, x: number, y: number): LatLon | null {
+  const point = invertPoint(base.projection, x, y);
+  return point ? { lon: point[0], lat: point[1] } : null;
+}
+
+/**
+ * The fixed layers for one projection. A globe (azimuthal) view is centred on `centre`; flat
+ * maps stay centred on Greenwich.
+ */
+export function renderSunMapBase(info: ProjectionInfo, land: MultiPolygon, centre: LatLon = { lat: 0, lon: 0 }): SunMapBase {
+  const { projection, height } = fitProjection(info, info.family === 'Azimuthal' ? [centre.lon, centre.lat] : [0, 0]);
+  const path = geoPath(projection);
+  const equator = path({ type: 'LineString', coordinates: Array.from({ length: 361 }, (_, i) => [i - 180, 0]) }) ?? '';
+  const middle = info.family === 'Azimuthal' ? centre.lon : 0;
+  const spot = sunMapXY({ projection }, { lat: 0, lon: wrapLongitude(middle + (info.family === 'Azimuthal' ? -60 : -176)) });
+  return {
+    info,
+    projection,
+    height,
+    sphere: path({ type: 'Sphere' }) ?? '',
+    land: path(land) ?? '',
+    graticule: path(geoGraticule().step([30, 30])()) ?? '',
+    equator,
+    equatorLabel: spot,
+  };
 }
 
 /**
  * Night as nested shades: everywhere the Sun is below the horizon, then darker inside each
  * twilight limit (6°, 12°, 18° below). Each is a circle around the point opposite the Sun.
  */
-export function nightShades(ms: number): string[] {
+export function nightShades(ms: number, base: Pick<SunMapBase, 'projection'>): string[] {
   const dark = antipodeOf(subsolarPoint(ms));
-  const path = geoPath(projection());
+  const path = geoPath(base.projection);
   return [90, 84, 78, 72].map((radius) => path(geoCircle().center([dark.lon, dark.lat]).radius(radius).precision(1)()) ?? '');
 }
 
@@ -147,27 +176,37 @@ const sunMarkup = (x: number, y: number): string => {
   );
 };
 
-/** Where the equator crosses the map. */
-export const EQUATOR_Y = SUN_MAP_HEIGHT / 2;
+export const MOON_RADIUS = 11;
+export const MOON_COLORS = { lit: '#f4f1de', dark: '#4a5270', edge: '#ffffff' } as const;
+
+const moonMarkup = (x: number, y: number, ms: number): string =>
+  `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${MOON_RADIUS}" fill="${MOON_COLORS.dark}" stroke="${MOON_COLORS.edge}" stroke-width="1.2"/>` +
+  `<path d="${moonLitPath(x, y, MOON_RADIUS, moonAt(ms))}" fill="${MOON_COLORS.lit}"/>`;
 
 const xml = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** The day/night map with the Sun and the chosen place, as a standalone SVG. */
+/** The day/night map with the Sun, Moon and chosen place, as a standalone SVG. */
 export function exportSunMapSvg(base: SunMapBase, ms: number, place: LatLon, caption: string): string {
-  const [px, py] = sunMapXY(place);
-  const [sx, sy] = sunMapXY(subsolarPoint(ms));
+  const spot = sunMapXY(base, place);
+  const sun = sunMapXY(base, subsolarPoint(ms));
+  const moon = sunMapXY(base, moonAt(ms).sublunar);
+  const height = base.height;
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${SUN_MAP_WIDTH}" height="${SUN_MAP_HEIGHT}" viewBox="0 0 ${SUN_MAP_WIDTH} ${SUN_MAP_HEIGHT}" font-family="system-ui, sans-serif">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${SUN_MAP_WIDTH}" height="${height}" viewBox="0 0 ${SUN_MAP_WIDTH} ${height}" font-family="system-ui, sans-serif">`,
     `<title>${xml(caption)}</title>`,
-    `<rect width="${SUN_MAP_WIDTH}" height="${SUN_MAP_HEIGHT}" fill="#e8f1f8"/>`,
-    `<path d="${base.graticule}" fill="none" stroke="#d3dee8"/>`,
-    `<path d="${base.land}" fill="#c3d3b8"/>`,
-    ...nightShades(ms).map((d) => `<path d="${d}" fill="#0b1a33" fill-opacity="0.18"/>`),
-    `<path d="M0 ${EQUATOR_Y}H${SUN_MAP_WIDTH}" stroke="#c0392b" stroke-width="1.2" stroke-dasharray="8 5"/>`,
-    `<text x="8" y="${EQUATOR_Y - 5}" font-size="12" fill="#0f151c" stroke="#ffffff" stroke-width="3" paint-order="stroke">Equator</text>`,
-    sunMarkup(sx, sy),
-    `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="6" fill="#b3261e" stroke="#ffffff" stroke-width="2"/>`,
-    `<text x="12" y="${SUN_MAP_HEIGHT - 12}" font-size="14" fill="#0f151c" stroke="#ffffff" stroke-width="3" paint-order="stroke">${xml(caption)}</text>`,
+    `<rect width="${SUN_MAP_WIDTH}" height="${height}" fill="#ffffff"/>`,
+    `<path d="${base.sphere}" fill="#bfdcf0"/>`,
+    `<path d="${base.graticule}" fill="none" stroke="#ffffff" stroke-opacity="0.6"/>`,
+    `<path d="${base.land}" fill="#a9c795"/>`,
+    ...nightShades(ms, base).map((d) => `<path d="${d}" fill="#0b1a33" fill-opacity="0.24"/>`),
+    `<path d="${base.equator}" fill="none" stroke="#c0392b" stroke-width="1.2" stroke-dasharray="8 5"/>`,
+    base.equatorLabel
+      ? `<text x="${base.equatorLabel[0].toFixed(1)}" y="${(base.equatorLabel[1] - 5).toFixed(1)}" font-size="12" fill="#0f151c" stroke="#ffffff" stroke-width="3" paint-order="stroke">Equator</text>`
+      : '',
+    sun ? sunMarkup(sun[0], sun[1]) : '',
+    moon ? moonMarkup(moon[0], moon[1], ms) : '',
+    spot ? `<circle cx="${spot[0].toFixed(1)}" cy="${spot[1].toFixed(1)}" r="6" fill="#b3261e" stroke="#ffffff" stroke-width="2"/>` : '',
+    `<text x="12" y="${height - 12}" font-size="14" fill="#0f151c" stroke="#ffffff" stroke-width="3" paint-order="stroke">${xml(caption)}</text>`,
     '</svg>',
   ].join('');
 }

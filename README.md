@@ -177,6 +177,8 @@ tools, the three CSS generators).
 | [Photo Location Map](https://devmicrotools.com/photo-location-map/) | Pick a folder of photos to see where each was taken on a map, from their GPS metadata. Nothing is uploaded. |
 | [Antipode Map](https://devmicrotools.com/antipode-map/) | Find what is on the exact opposite side of the world from you, on two globes and a map. |
 | [Day and Night Map & Sun Times](https://devmicrotools.com/day-night-map/) | Live day and night world map with sunrise, sunset, twilight and the Sun's path for any place and date. |
+| [Solar Eclipse Map](https://devmicrotools.com/solar-eclipse-map/) | Solar eclipses 1950–2100 on a map, with the path of totality and what you will see from your place. |
+| [Disputed Borders Map](https://devmicrotools.com/disputed-borders-map/) | Disputed territories on a world map, and how different countries' viewpoints show each of them. |
 
 ### CSS
 

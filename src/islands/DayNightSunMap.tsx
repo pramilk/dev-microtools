@@ -1,17 +1,20 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { landOf } from '../lib/tools/antipode';
 import { compassPoint, formatLatLon } from '../lib/tools/geoCoordinates';
+import { PROJECTION_FAMILIES, PROJECTIONS, clientToVirtual } from '../lib/tools/mapProjections';
+import { moonAngle, moonAt, moonDay, moonLitPath, phaseName } from '../lib/tools/moon';
+import type { MultiPolygon } from 'geojson';
 import { guessZone, resolvePlace } from '../lib/tools/places';
 import { messageFrom } from '../lib/tools/result';
 import { type SunDay, dayBounds, phaseOf, subsolarPoint, sunAngle, sunDay } from '../lib/tools/solar';
 import {
-  EQUATOR_Y,
+  DEFAULT_SUN_PROJECTION,
+  MOON_COLORS,
+  MOON_RADIUS,
   SUN_COLORS,
   SUN_DISC_RADIUS,
   SUN_GLOW_RADIUS,
-  SUN_MAP_HEIGHT,
   SUN_MAP_WIDTH,
-  type SunMapBase,
   clockTime,
   dateIn,
   exportSunMapSvg,
@@ -60,7 +63,10 @@ interface ShareState {
   place: string;
   zone: string;
   when: Moment | null;
+  projection?: string;
 }
+
+const isProjection = (v: unknown): v is string => typeof v === 'string' && PROJECTIONS.some((p) => p.id === v);
 
 const isMoment = (v: unknown): v is Moment =>
   typeof v === 'object' && v !== null && typeof (v as Moment).date === 'string' && Number.isFinite((v as Moment).minutes);
@@ -112,7 +118,8 @@ export default function DayNightSunMap() {
   const [zones, setZones] = useState<string[]>([]);
   const [playing, setPlaying] = useState(false);
   const [exampleIndex, setExampleIndex] = useState(0);
-  const [base, setBase] = useState<SunMapBase | null>(null);
+  const [land, setLand] = useState<MultiPolygon | null>(null);
+  const [projectionId, setProjectionId] = useState<string>(DEFAULT_SUN_PROJECTION);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
 
@@ -126,7 +133,7 @@ export default function DayNightSunMap() {
   useEffect(() => {
     let live = true;
     import('../lib/tools/data/worldCountries110m').then(
-      (m) => live && setBase(renderSunMapBase(landOf(m.WORLD_COUNTRIES))),
+      (m) => live && setLand(landOf(m.WORLD_COUNTRIES)),
       (error: unknown) => live && setLoadError(`The world map could not be loaded: ${messageFrom(error, 'unknown error')}`)
     );
     return () => {
@@ -141,6 +148,7 @@ export default function DayNightSunMap() {
       if (typeof v.place === 'string') setText(v.place);
       if (typeof v.zone === 'string' && (v.zone === '' || isValidTimeZone(v.zone))) setZoneChoice(v.zone);
       if (isMoment(v.when)) setWhen(v.when);
+      if (isProjection(v.projection)) setProjectionId(v.projection);
       history.replaceState(null, '', window.location.pathname);
     });
   }, []);
@@ -167,7 +175,15 @@ export default function DayNightSunMap() {
   const dateError = when && !bounds ? 'Enter a real date, for example 2026-06-21.' : null;
   const minutesNow = bounds && instant !== null ? Math.round((instant - bounds.start) / MINUTE) : 0;
 
-  const shades = useMemo(() => (instant === null ? [] : nightShades(instant)), [instant]);
+  const info = PROJECTIONS.find((p) => p.id === projectionId) ?? PROJECTIONS[0];
+  // Only a globe turns to face the place, so only then does the place redraw the land.
+  const centreKey = info?.family === 'Azimuthal' && place ? `${place.lat},${place.lon}` : '';
+  const base = useMemo(
+    () => (land && info ? renderSunMapBase(info, land, place ?? undefined) : null),
+    [land, projectionId, centreKey]
+  );
+  const shades = useMemo(() => (instant === null || !base ? [] : nightShades(instant, base)), [instant, base]);
+  const moon = instant === null ? null : moonAt(instant);
   const sun = instant === null ? null : subsolarPoint(instant);
 
   const dayKey = `${date}|${zone}|${place?.lat}|${place?.lon}`;
@@ -182,6 +198,7 @@ export default function DayNightSunMap() {
     };
     return {
       day: sunDay(bounds, place),
+      moon: moonDay(bounds, place),
       previous: previous ? sunDay(previous, place) : null,
       chart: { label: longDate(date), bounds, samples: sunSeries(bounds, place) },
       references: [...series(`${year}-06-21`, `21 June ${year}`), ...series(`${year}-12-21`, `21 December ${year}`)],
@@ -214,9 +231,29 @@ export default function DayNightSunMap() {
       ]
     : [];
 
+  const moonRows: ResultRow[] =
+    details && moon && place && instant !== null
+      ? [
+          { label: 'Moon phase', value: phaseName(moon.phaseAngle), hint: `${Math.round(moon.illumination * 100)}% of the face is lit` },
+          {
+            label: 'Moonrise',
+            value: details.moon.state === 'normal' ? (details.moon.rise === null ? 'None on this day' : clockTime(details.moon.rise, zone)) : details.moon.state === 'up-all-day' ? 'The Moon does not set' : 'The Moon does not rise',
+          },
+          {
+            label: 'Moonset',
+            value: details.moon.state === 'normal' ? (details.moon.set === null ? 'None on this day' : clockTime(details.moon.set, zone)) : details.moon.state === 'up-all-day' ? 'The Moon does not set' : 'The Moon does not rise',
+          },
+          {
+            label: 'Moon now',
+            value: `${Math.abs(moonAngle(instant, place).elevation).toFixed(1)}° ${moonAngle(instant, place).elevation >= 0 ? 'above' : 'below'} the horizon`,
+            hint: `Bearing ${Math.round(moonAngle(instant, place).azimuth) % 360}° (${compassPoint(moonAngle(instant, place).azimuth)}) · ${Math.round(moon.distance).toLocaleString('en-US')} km away`,
+          },
+        ]
+      : [];
+
   const summary =
     place && date && rows.length > 0
-      ? [`${place.name}, ${longDate(date)} (${zone})`, ...rows.map((r) => `${r.label}: ${r.value}`)].join('\n')
+      ? [`${place.name}, ${longDate(date)} (${zone})`, ...[...rows, ...moonRows].map((r) => `${r.label}: ${r.value}`)].join('\n')
       : '';
 
   const fixedAt = (patch: Partial<Moment>) => {
@@ -249,6 +286,7 @@ export default function DayNightSunMap() {
     goLive();
     setZoneChoice('');
     setText('');
+    setProjectionId(DEFAULT_SUN_PROJECTION);
   };
 
   const changePlace = (value: string) => {
@@ -258,9 +296,10 @@ export default function DayNightSunMap() {
   };
 
   const pickOnMap = (event: MouseEvent) => {
-    const rect = (event.currentTarget as Element).getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    const point = sunMapPoint(((event.clientX - rect.left) / rect.width) * SUN_MAP_WIDTH, ((event.clientY - rect.top) / rect.height) * SUN_MAP_HEIGHT);
+    if (!base) return;
+    const box = { x: 0, y: 0, width: SUN_MAP_WIDTH, height: base.height };
+    const xy = clientToVirtual(box, (event.currentTarget as Element).getBoundingClientRect(), event.clientX, event.clientY);
+    const point = xy ? sunMapPoint(base, xy[0], xy[1]) : null;
     if (point) changePlace(`${point.lat.toFixed(4)}, ${point.lon.toFixed(4)}`);
   };
 
@@ -273,7 +312,7 @@ export default function DayNightSunMap() {
       const blob =
         kind === 'svg'
           ? new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
-          : await rasterizeSvgToPng(svg, SUN_MAP_WIDTH, SUN_MAP_HEIGHT, { scale: 2, subject: 'map' });
+          : await rasterizeSvgToPng(svg, SUN_MAP_WIDTH, base.height, { scale: 2, subject: 'map' });
       const url = URL.createObjectURL(blob);
       downloadUrl(url, `day-night-map.${kind}`);
       URL.revokeObjectURL(url);
@@ -283,8 +322,9 @@ export default function DayNightSunMap() {
   };
 
   const zoneOptions = zones.includes(zone) ? zones : [zone, ...zones];
-  const marker = place ? sunMapXY(place) : null;
-  const sunMarker = sun ? sunMapXY(sun) : null;
+  const marker = place && base ? sunMapXY(base, place) : null;
+  const sunMarker = sun && base ? sunMapXY(base, sun) : null;
+  const moonMarker = moon && base ? sunMapXY(base, moon.sublunar) : null;
   const canSave = base !== null && instant !== null && place !== null;
 
   return (
@@ -308,7 +348,7 @@ export default function DayNightSunMap() {
           ))}
         </select>
         <span class="tool-bar__spacer" />
-        <ShareLinkButton getState={(): ShareState => ({ place: text, zone: zoneChoice, when })} describe="this place and time" />
+        <ShareLinkButton getState={(): ShareState => ({ place: text, zone: zoneChoice, when, projection: projectionId })} describe="this place and time" />
         <button type="button" class="btn" onClick={clear} title="Clear the place and return to the current time">
           Clear
         </button>
@@ -387,6 +427,24 @@ export default function DayNightSunMap() {
         <div class="field__label">
           <span>Day and night {when ? 'at the chosen time' : 'right now'}</span>
           <span class="tool-bar__group">
+            <select
+              class="select"
+              style="width:auto"
+              value={projectionId}
+              aria-label="Map projection"
+              title="Mercator keeps shapes but stretches the poles. A globe projection turns to face your place."
+              onChange={(event) => setProjectionId((event.target as HTMLSelectElement).value)}
+            >
+              {PROJECTION_FAMILIES.map((family) => (
+                <optgroup key={family} label={family}>
+                  {PROJECTIONS.filter((p) => p.family === family).map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
             <button type="button" class="btn" onClick={() => void save('svg')} disabled={!canSave} title="Download this map as an SVG image">
               <span aria-hidden="true">⭳</span> SVG
             </button>
@@ -395,26 +453,43 @@ export default function DayNightSunMap() {
             </button>
           </span>
         </div>
-        <svg class="sun-world" viewBox={`0 0 ${SUN_MAP_WIDTH} ${SUN_MAP_HEIGHT}`} role="img" aria-label="World map showing which parts are in daylight and which in night" onClick={pickOnMap}>
-          <rect class="sun-sea" width={SUN_MAP_WIDTH} height={SUN_MAP_HEIGHT} />
+        <svg
+          class="sun-world"
+          viewBox={`0 0 ${SUN_MAP_WIDTH} ${base?.height ?? SUN_MAP_WIDTH}`}
+          role="img"
+          aria-label="World map showing which parts are in daylight and which in night"
+          onClick={pickOnMap}
+        >
           {base && (
             <>
+              <path class="sun-sea" d={base.sphere} />
               <path class="sun-graticule" d={base.graticule} />
               <path class="sun-land" d={base.land} />
+              {shades.map((d, i) => (
+                <path key={i} class="sun-night" d={d} />
+              ))}
+              <path class="sun-equator" d={base.equator} />
+              {base.equatorLabel && (
+                <text class="sun-equator-label" x={base.equatorLabel[0]} y={base.equatorLabel[1] - 5}>
+                  Equator
+                </text>
+              )}
             </>
           )}
-          {shades.map((d, i) => (
-            <path key={i} class="sun-night" d={d} />
-          ))}
-          <line class="sun-equator" x1="0" x2={SUN_MAP_WIDTH} y1={EQUATOR_Y} y2={EQUATOR_Y} />
-          <text class="sun-equator-label" x="8" y={EQUATOR_Y - 5}>
-            Equator
-          </text>
           {sunMarker && <SunSymbol x={sunMarker[0]} y={sunMarker[1]} />}
+          {moonMarker && moon && (
+            <g class="sun-moon">
+              <title>
+                The Moon is directly overhead here: {phaseName(moon.phaseAngle).toLowerCase()}, {Math.round(moon.illumination * 100)}% lit
+              </title>
+              <circle cx={moonMarker[0]} cy={moonMarker[1]} r={MOON_RADIUS} fill={MOON_COLORS.dark} stroke={MOON_COLORS.edge} stroke-width="1.2" />
+              <path d={moonLitPath(moonMarker[0], moonMarker[1], MOON_RADIUS, moon)} fill={MOON_COLORS.lit} />
+            </g>
+          )}
           {marker && <circle class="sun-place" cx={marker[0]} cy={marker[1]} r="7" />}
         </svg>
         <span class="field__hint">
-          Click the map to choose a place. The Sun symbol marks where the Sun is directly overhead
+          Click the map to choose a place. The Sun and Moon symbols mark where each is directly overhead
           {sun ? ` (${formatLatLon(sun, 1)})` : ''}; the shading deepens through the three twilights into night.
         </span>
       </div>
@@ -424,6 +499,7 @@ export default function DayNightSunMap() {
       {rows.length > 0 && (
         <>
           <ResultRows rows={rows} label="Sun times" />
+          <ResultRows rows={moonRows} label="Moon" />
           <div>
             <CopyButton value={summary} label="Copy all times" describe="sun times" />
           </div>
@@ -469,7 +545,9 @@ export default function DayNightSunMap() {
         .sun-controls > .field { margin: 0; }
         .sun-controls__slider { flex: 1 1 14rem; }
         .sun-controls__slider input { width: 100%; accent-color: var(--accent); }
-        .sun-world { display: block; width: 100%; height: auto; aspect-ratio: 2; cursor: crosshair; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+        /* Square projections (Mercator, the globes) are capped in height and centred. */
+        .sun-world { display: block; width: 100%; height: auto; max-height: 40rem; min-height: 14rem; cursor: crosshair; }
+        .sun-world path { vector-effect: non-scaling-stroke; }
         /* Day and night are the information here, so the map keeps its own daylight colours in both
            themes: theme surfaces are too dark in dark mode for the night shading to show. */
         .sun-sea { fill: #bfdcf0; }
@@ -478,7 +556,7 @@ export default function DayNightSunMap() {
         .sun-graticule { fill: none; stroke: #ffffff; stroke-opacity: 0.5; stroke-width: 1px; }
         .sun-land { fill: #a9c795; stroke: #6f8f66; stroke-width: 0.4px; }
         .sun-night { fill: #0b1a33; fill-opacity: 0.24; pointer-events: none; }
-        .sun-equator { stroke: #c0392b; stroke-width: 1.2px; stroke-dasharray: 8 5; pointer-events: none; }
+        .sun-equator { fill: none; stroke: #c0392b; stroke-width: 1.2px; stroke-dasharray: 8 5; pointer-events: none; }
         .sun-equator-label { fill: #0f151c; stroke: #ffffff; stroke-width: 3px; paint-order: stroke; font-size: 12px; font-family: var(--font-sans); pointer-events: none; }
         .sun-rays { stroke: ${SUN_COLORS.edge}; stroke-width: 2.5px; stroke-linecap: round; }
         .sun-place { fill: var(--danger); stroke: var(--paper); stroke-width: 2px; }

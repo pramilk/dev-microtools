@@ -103,6 +103,8 @@ import CountrySizeComparison from '../islands/CountrySizeComparison';
 import PhotoLocationMap from '../islands/PhotoLocationMap';
 import AntipodeMap from '../islands/AntipodeMap';
 import DayNightSunMap from '../islands/DayNightSunMap';
+import DisputedBordersMap from '../islands/DisputedBordersMap';
+import SolarEclipseMap from '../islands/SolarEclipseMap';
 
 /**
  * Maps a content-collection slug to the island that renders that tool.
@@ -215,6 +217,8 @@ const REGISTRY: Record<string, FunctionComponent> = {
   'photo-location-map': PhotoLocationMap,
   'antipode-map': AntipodeMap,
   'day-night-map': DayNightSunMap,
+  'disputed-borders-map': DisputedBordersMap,
+  'solar-eclipse-map': SolarEclipseMap,
 };
 
 /**

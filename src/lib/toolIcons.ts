@@ -114,6 +114,8 @@ export const TOOL_ICONS: Record<string, string> = {
   'photo-location-map': 'PIN',
   'antipode-map': 'ANT',
   'day-night-map': 'SUN',
+  'disputed-borders-map': 'DSP',
+  'solar-eclipse-map': 'ECL',
 };
 
 export const DEFAULT_TOOL_ICON = '▪';

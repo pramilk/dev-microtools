@@ -231,3 +231,58 @@ test.describe('Day and Night Map', () => {
     expect(thirdParty(foreign)).toEqual([]);
   });
 });
+
+test.describe('Solar Eclipse Map', () => {
+  test('draws the example, shows local times, follows the slider and downloads a PNG', async ({ page }) => {
+    const foreign = watchForeign(page);
+    await gotoTool(page, 'solar-eclipse-map');
+    const tool = widget(page);
+    await expect(tool.getByLabel('Eclipse', { exact: true })).not.toHaveValue('', { timeout: 20_000 });
+    await tool.getByRole('button', { name: /load example/i }).click();
+    await expect(tool.getByLabel('Local circumstances')).toContainText(/Totality13:4\d/);
+    await expect(tool.locator('.ecl-band')).toHaveAttribute('d', /M.+Z/);
+    await expect(tool.locator('.ecl-zone')).toHaveCount(5);
+
+    await tool.getByLabel('Time relative to greatest eclipse, minutes').fill('0');
+    await expect(tool.locator('.ecl-umbra')).toBeAttached();
+
+    const download = page.waitForEvent('download');
+    await tool.getByRole('button', { name: 'PNG' }).click();
+    expect((await download).suggestedFilename()).toBe('solar-eclipse-2024-04-08.png');
+    await expect(tool.getByRole('alert')).not.toBeAttached();
+    expect(thirdParty(foreign)).toEqual([]);
+  });
+});
+
+test.describe('Disputed Borders Map', () => {
+  test('recolours by viewpoint, shows a tooltip and details, and makes no outside request', async ({ page }) => {
+    const foreign = watchForeign(page);
+    await gotoTool(page, 'disputed-borders-map');
+    const tool = widget(page);
+    await expect(tool.locator('[data-area="crimea"]')).toBeAttached({ timeout: 20_000 });
+
+    await tool.getByRole('button', { name: /load example/i }).click();
+    const card = tool.getByRole('region', { name: 'Selected area' });
+    await expect(card).toContainText('Russian Federation');
+    const crimea = tool.locator('[data-area="crimea"]');
+    const russian = await crimea.getAttribute('class');
+    await tool.getByLabel('Viewpoint').selectOption('US');
+    await expect(crimea).not.toHaveAttribute('class', russian ?? '');
+
+    await crimea.scrollIntoViewIfNeeded();
+    await crimea.hover({ force: true });
+    await expect(tool.getByRole('tooltip')).toContainText('Crimea');
+
+    const download = page.waitForEvent('download');
+    await tool.getByRole('button', { name: 'PNG' }).click();
+    expect((await download).suggestedFilename()).toBe('disputed-borders.png');
+    await expect(tool.getByRole('alert')).not.toBeAttached();
+
+    await tool.getByLabel('Map style').selectOption('one');
+    await expect(tool.locator('.db-fill').first()).toBeAttached();
+    await expect(tool.locator('.db-area')).toHaveCount(0);
+    await expect(tool.getByRole('button', { name: 'PNG' })).toBeDisabled();
+    await expect(tool.getByRole('button', { name: 'SVG' })).toBeDisabled();
+    expect(thirdParty(foreign)).toEqual([]);
+  });
+});

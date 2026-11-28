@@ -220,8 +220,7 @@ export default function AntipodeMap() {
         .antipode-overlay--zoomed { cursor: grab; }
         .antipode-globe svg:active, .antipode-overlay--zoomed:active { cursor: grabbing; }
         .antipode-globe svg path, .antipode-overlay path, .antipode-overlay circle { vector-effect: non-scaling-stroke; }
-        .antipode-globe .antipode-controls { justify-content: center; }
-        .antipode-zoom { min-width: 5ch; text-align: center; }
+        .antipode-globe .zoom-controls { justify-content: center; }
         .antipode-sea { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1px; }
         .antipode-graticule { fill: none; stroke: var(--border); stroke-width: 1px; }
         .antipode-land { fill: var(--border-strong); stroke: var(--surface); stroke-width: 0.4px; }

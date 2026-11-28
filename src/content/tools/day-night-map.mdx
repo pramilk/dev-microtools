@@ -9,7 +9,9 @@ updated: 2026-11-28
 whatIsIt: >-
   A live world map of daylight and darkness, with a sunrise and sunset calculator underneath. The shaded
   side of the map is night, softened through civil, nautical and astronomical twilight, and a Sun
-  symbol marks where the Sun is directly overhead at that moment, with the equator drawn for reference. Choose a city, enter coordinates, use your
+  symbol marks where the Sun is directly overhead at that moment, with the equator drawn for reference.
+  The Moon is shown too, drawn in its current phase, with moonrise, moonset and how much of it is lit.
+  The map starts in Mercator and can be switched to any of 18 projections, including a globe. Choose a city, enter coordinates, use your
   own location or click the map, and the tool lists sunrise, sunset, solar noon, day length and the three
   twilights for any date, in that place's time zone. Two charts show how high the Sun climbs through the
   day and where it travels across the sky, with the June and December solstices drawn for comparison.
@@ -50,6 +52,11 @@ faq:
       On the globe it is simply a circle, half way round from the point under the Sun. A flat map stretches
       that circle into a wave, which is steepest at the equinoxes and bulges most around the solstices, when
       one pole is in constant daylight and the other in constant darkness.
+  - q: How accurate is the Moon?
+    a: >-
+      Its position is calculated to within a few tenths of a degree, so moonrise and moonset are normally
+      within a few minutes. The Moon rises about 50 minutes later each day, so about once a month there is a
+      day with no moonrise or no moonset. The phase drawing shows the view from the Northern Hemisphere.
   - q: Which time zone are the times shown in?
     a: >-
       For a city in the list, its own zone, including daylight saving. For other coordinates the tool guesses

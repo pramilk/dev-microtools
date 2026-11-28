@@ -1,13 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { landOf } from './antipode';
 import { WORLD_COUNTRIES } from './data/worldCountries110m';
+import { PROJECTIONS } from './mapProjections';
 import { dayBounds, subsolarPoint, type DayBounds } from './solar';
 import {
   CHART,
-  EQUATOR_Y,
+  DEFAULT_SUN_PROJECTION,
   SKY_SIZE,
-  SUN_MAP_HEIGHT,
-  SUN_MAP_WIDTH,
   chartX,
   chartY,
   clockTime,
@@ -36,14 +35,34 @@ const LONDON = { lat: 51.5, lon: -0.13 };
 const NOON_UTC = Date.UTC(2024, 5, 21, 12);
 
 describe('map', () => {
-  it('maps points both ways', () => {
-    expect(sunMapXY({ lat: 90, lon: -180 })).toEqual([0, 0]);
-    expect(sunMapPoint(SUN_MAP_WIDTH / 2, SUN_MAP_HEIGHT / 2)).toEqual({ lat: 0, lon: 0 });
-    expect(sunMapPoint(0, SUN_MAP_HEIGHT + 1)).toBeNull();
+  const land = landOf(WORLD_COUNTRIES);
+  const info = (id: string) => {
+    const found = PROJECTIONS.find((p) => p.id === id);
+    if (!found) throw new Error(id);
+    return found;
+  };
+
+  it('renders every projection with points that map both ways', () => {
+    for (const p of PROJECTIONS) {
+      const base = renderSunMapBase(p, land, LONDON);
+      expect(base.land, p.id).not.toContain('NaN');
+      expect(base.height, p.id).toBeGreaterThan(100);
+      const xy = sunMapXY(base, LONDON);
+      expect(xy, p.id).not.toBeNull();
+      const back = xy ? sunMapPoint(base, xy[0], xy[1]) : null;
+      expect(back?.lat, p.id).toBeCloseTo(LONDON.lat, 1);
+    }
+  });
+
+  it('defaults to Mercator, and hides the far side of a globe', () => {
+    expect(info(DEFAULT_SUN_PROJECTION).name).toMatch(/Mercator/);
+    const globe = renderSunMapBase(info('orthographic'), land, LONDON);
+    expect(sunMapXY(globe, { lat: -51.5, lon: 179.87 })).toBeNull();
+    expect(sunMapPoint(globe, 0, 0)).toBeNull();
   });
 
   it('draws four nested night shades', () => {
-    const shades = nightShades(NOON_UTC);
+    const shades = nightShades(NOON_UTC, renderSunMapBase(info('mercator'), land));
     expect(shades).toHaveLength(4);
     for (const d of shades) {
       expect(d.length).toBeGreaterThan(100);
@@ -52,17 +71,14 @@ describe('map', () => {
     expect(subsolarPoint(NOON_UTC).lat).toBeGreaterThan(23);
   });
 
-  it('renders land and exports a standalone SVG', () => {
-    const base = renderSunMapBase(landOf(WORLD_COUNTRIES));
-    expect(base.land).not.toContain('NaN');
-    const svg = exportSunMapSvg(base, NOON_UTC, LONDON, 'London <noon>');
+  it('exports a standalone SVG with the equator, Sun and Moon', () => {
+    const svg = exportSunMapSvg(renderSunMapBase(info('mercator'), land), NOON_UTC, LONDON, 'London <noon>');
     expect(svg.startsWith('<svg')).toBe(true);
     expect(svg).toContain('London &lt;noon&gt;');
     expect(svg).not.toContain('var(');
-    // The download has the equator and the same Sun symbol as the screen.
     expect(svg).toContain('>Equator</text>');
     expect(svg).toContain('url(#glow)');
-    expect(EQUATOR_Y).toBe(sunMapXY({ lat: 0, lon: 0 })[1]);
+    expect(svg).toContain('#f4f1de');
     expect(sunRays(100, 100).match(/M/g)).toHaveLength(12);
   });
 });
